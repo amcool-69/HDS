@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,493 +9,983 @@
   <title>HDS — Messages</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    :root{color-scheme:dark;--bg:#09090f;--panel:#11111b;--panel2:#171724;--line:#29293b;--text:#f4f4fb;--muted:#9696b0;--accent:#8b5cf6;--accent2:#6d40dc;--danger:#fb7185}
-    
-.verified-badge {
-  width: 16px;
-  height: 16px;
-  object-fit: contain;
-  vertical-align: middle;
-  margin-left: 4px;
-  flex-shrink: 0;
-}
+    :root {
+      color-scheme: dark;
+      --bg: #09090f;
+      --panel: #11111b;
+      --panel2: #171724;
+      --line: #29293b;
+      --text: #f4f4fb;
+      --muted: #9696b0;
+      --accent: #8b5cf6;
+      --accent2: #6d40dc;
+      --danger: #fb7185;
+    }
 
-    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#17102b 0,#09090f 48%);color:var(--text);font:15px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
-    button,input{font:inherit}button{cursor:pointer;border:0}button:disabled{opacity:.5;cursor:not-allowed}
-    .hidden{display:none!important}.muted{color:var(--muted)}.small{font-size:12px}
-    .brand{display:flex;align-items:center;gap:11px;font-weight:850;font-size:25px;letter-spacing:-1px}.logo{display:grid;place-items:center;width:39px;height:39px;border-radius:13px;background:linear-gradient(135deg,#a78bfa,#6d28d9);box-shadow:0 7px 24px #7c3aed44;color:white;font-weight:900}
-    .auth-wrap{min-height:100vh;display:grid;place-items:center;padding:24px}.auth-card{width:min(100%,430px);padding:32px;background:#11111beF;border:1px solid var(--line);border-radius:23px;box-shadow:0 24px 90px #0008}
-    .auth-card h1{font-size:27px;letter-spacing:-.8px;margin:28px 0 5px}.auth-card p{margin:0 0 23px;color:var(--muted)}
-    label{display:block;font-size:13px;font-weight:650;margin:15px 0 7px;color:#d7d7e7}
-    input{width:100%;background:#0b0b13;border:1px solid #303047;border-radius:11px;padding:12px 13px;color:var(--text);outline:none}
-    input:focus{border-color:#9b7af7;box-shadow:0 0 0 3px #8b5cf622}
-    .primary{background:linear-gradient(135deg,#9b75ff,#6d3cdb);color:white;font-weight:750;border-radius:11px;padding:12px 16px;transition:transform .15s,filter .15s}.primary:hover{filter:brightness(1.1);transform:translateY(-1px)}
-    .wide{width:100%;margin-top:19px}.linkbtn{background:none;color:#bba5ff;padding:8px}.auth-switch{text-align:center;margin-top:16px;color:var(--muted);font-size:13px}
-    .notice{margin-top:13px;padding:10px 12px;border-radius:10px;background:#1d1930;color:#d9ceff;font-size:13px;overflow-wrap:anywhere}.notice.error{background:#321821;color:#ffc0cb}
-    .app{height:100dvh;min-height:500px;display:grid;grid-template-columns:270px minmax(0,1fr);max-width:1500px;margin:auto;border-left:1px solid #242436;border-right:1px solid #242436;background:#0d0d15}
-    .sidebar{min-width:0;background:#101019;border-right:1px solid var(--line);display:flex;flex-direction:column}
-    .side-head{padding:22px 18px 16px;border-bottom:1px solid var(--line)}.side-head .brand{font-size:22px}
-    .section-label{font-size:11px;font-weight:800;letter-spacing:1.4px;color:#777790;text-transform:uppercase;margin:22px 13px 10px}
-    .search-wrap{padding:0 13px}.search-wrap input{padding:10px 12px;font-size:13px}
-    .people{padding:0 8px;overflow:auto;flex:1}.person{width:100%;display:flex;align-items:center;gap:11px;text-align:left;background:transparent;color:var(--text);padding:11px 10px;border-radius:11px;margin:2px 0}.person:hover,.person.active{background:#232035}.person.active{box-shadow:inset 3px 0 #9b75ff}
-    .avatar{flex:none;width:38px;height:38px;border-radius:13px;background:linear-gradient(135deg,#514071,#25243a);display:grid;place-items:center;font-weight:800;color:#e3d7ff}.person-info{min-width:0;flex:1}.person-name{font-size:13px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.person-sub{font-size:11px;color:var(--muted);margin-top:3px}
-    .unread-count{flex:none;min-width:21px;height:21px;padding:0 6px;border-radius:999px;background:#8b5cf6;color:#fff;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 8px #8b5cf644}
+    * { box-sizing: border-box; }
 
-    
-.side-footer{border-top:1px solid var(--line);padding:13px;display:flex;align-items:center;gap:10px}
-.me-text{min-width:0;flex:1}
-.me-name{font-size:13px;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.me-name-row{display:flex;align-items:center;min-width:0;gap:3px}
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at top,#17102b 0,#09090f 48%);
+      color: var(--text);
+      font: 15px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;
+      min-height: 100vh;
+    }
 
-.me-name-row .me-name {
-  min-width: 0;
-  flex: 0 1 auto;
-}
+    button,input { font: inherit; }
+    button { cursor: pointer; border: 0; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .hidden { display: none !important; }
+    .muted { color: var(--muted); }
+    .small { font-size: 12px; }
 
-.me-name-row .verified-badge{flex:none;width:16px;height:16px;margin-left:0}
-.signout{background:#242033;color:#d5c9ff;border-radius:9px;padding:8px 10px;font-size:12px}
+    .verified-badge {
+      width: 16px;
+      height: 16px;
+      object-fit: contain;
+      vertical-align: middle;
+      margin-left: 4px;
+      flex-shrink: 0;
+    }
 
-    .chat{min-width:0;display:flex;flex-direction:column}.chat-head{height:78px;display:flex;align-items:center;padding:0 24px;border-bottom:1px solid var(--line);gap:12px}.chat-head .avatar{width:41px;height:41px}.chat-title{font-weight:800}.chat-status{font-size:12px;color:var(--muted);margin-top:2px}
-    .empty{flex:1;display:grid;place-items:center;text-align:center;padding:30px}.empty-inner{max-width:350px}.empty-icon{width:76px;height:76px;border:1px solid #38304e;background:#1a1428;color:#c8b5ff;border-radius:25px;display:grid;place-items:center;font-size:33px;margin:0 auto 18px}.empty h2{font-size:23px;margin:0 0 7px}.empty p{color:var(--muted);margin:0}
-    .messages{flex:1;overflow-y:auto;padding:24px clamp(14px,4vw,42px);display:flex;flex-direction:column;gap:12px}.day-note{text-align:center;color:#777790;font-size:11px;margin:4px 0 10px}
-    .msg-row{display:flex;flex-direction:column;max-width:min(78%,570px);align-self:flex-start}.msg-row.mine{align-self:flex-end;align-items:flex-end}.bubble{padding:11px 14px;border-radius:15px 15px 15px 5px;background:#1b1b2a;border:1px solid #2b2b3d;white-space:pre-wrap;overflow-wrap:anywhere}.mine .bubble{background:linear-gradient(135deg,#7548d6,#5c35b8);border-color:#8a62e3;border-radius:15px 15px 5px 15px}.msg-time{font-size:10px;color:#85859f;margin:5px 4px 0}
-    .composer{padding:14px clamp(12px,3vw,28px) 20px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:flex-end}.composer input{flex:1;min-width:0;resize:none;padding:13px 14px;border-radius:13px}.send{height:46px;padding:0 18px;border-radius:12px}.mobile-top{display:none}
-    @media(max-width:680px){.app{grid-template-columns:1fr}.sidebar{display:flex}.chat{display:none}.app.chat-open .sidebar{display:none}.app.chat-open .chat{display:flex}.mobile-top{display:block;background:#242033;color:#e0d5ff;border-radius:9px;padding:8px 11px}.chat-head{padding:0 13px;height:68px}.messages{padding:18px 13px}.msg-row{max-width:88%}.side-head{padding:15px}.auth-card{padding:25px}.app{border:0}}
-  .settings-button {
-  padding: 8px 10px;
-  font-size: 17px;
-}
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-weight: 850;
+      font-size: 25px;
+      letter-spacing: -1px;
+    }
 
-.settings-panel {
-  position: fixed;
-  top: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  margin: 0;
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel2);
-  width: min(500px, calc(100vw - 16px));
-  max-height: none;
-  overflow: visible;
-  box-sizing: border-box;
-  z-index: 1000;
-}
+    .logo {
+      display: grid;
+      place-items: center;
+      width: 39px;
+      height: 39px;
+      border-radius: 13px;
+      background: linear-gradient(135deg,#a78bfa,#6d28d9);
+      box-shadow: 0 7px 24px #7c3aed44;
+      color: white;
+      font-weight: 900;
+    }
 
-.settings-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-}
+    .auth-wrap {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
 
-.settings-close {
-  background: transparent;
-  color: var(--text);
-  font-size: 23px;
-}
+    .auth-card {
+      width: min(100%,430px);
+      padding: 32px;
+      background: #11111beF;
+      border: 1px solid var(--line);
+      border-radius: 23px;
+      box-shadow: 0 24px 90px #0008;
+    }
 
-.settings-label {
-  display: block;
-  margin: 10px 0 6px;
-}
+    .auth-card h1 {
+      font-size: 27px;
+      letter-spacing: -.8px;
+      margin: 28px 0 5px;
+    }
 
-.settings-description {
-  color: var(--muted);
-  font-size: 12px;
-}
+    .auth-card p { margin: 0 0 23px; color: var(--muted); }
 
-.settings-action {
-  width: 100%;
-  padding: 10px;
-  border-radius: 8px;
-  background: var(--accent);
-  color: white;
-  font-weight: 700;
-}
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 650;
+      margin: 15px 0 7px;
+      color: #d7d7e7;
+    }
 
-.avatar img {
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-  object-fit: cover;
-  display: block;
-}
-    
-/* HDS Custom Chat Bubbles */
-.msg-row {
-  max-width: min(70%, 500px);
-}
+    input {
+      width: 100%;
+      background: #0b0b13;
+      border: 1px solid #303047;
+      border-radius: 11px;
+      padding: 12px 13px;
+      color: var(--text);
+      outline: none;
+    }
 
-.bubble {
-  position: relative;
-  background: color-mix(in srgb, var(--hds-incoming-color, #292938) 82%, transparent);
-  color: var(--text);
-  border: 3px solid transparent;
-  border-radius: 12px;
-  padding: 8px 10px;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-  box-sizing: border-box;
-}
+    input:focus {
+      border-color: #9b7af7;
+      box-shadow: 0 0 0 3px #8b5cf622;
+    }
 
-.bubble::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background-image: var(--hds-message-border, none);
-  background-size: 100% 100%;
-  background-position: center;
-  background-repeat: no-repeat;
-  border-radius: inherit;
-  pointer-events: none;
-}
+    .primary {
+      background: linear-gradient(135deg,#9b75ff,#6d3cdb);
+      color: white;
+      font-weight: 750;
+      border-radius: 11px;
+      padding: 12px 16px;
+      transition: transform .15s,filter .15s;
+    }
 
-.bubble {
-  position: relative;
-  background: color-mix(in srgb, var(--hds-message-color, #292938) 82%, transparent);
-  color: var(--hds-message-text-color, #f4f4fb);
-  border: 3px solid transparent;
-  border-radius: 12px;
-  padding: 8px 10px;
-  max-height: none;
-  overflow-y: visible;
-  overflow-x: hidden;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-  box-sizing: border-box;
-}
-    
-.bubble-text {
-  position: relative;
-  z-index: 1;
-  color: var(--hds-message-text-color, #f4f4fb);
-}
+    .primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .wide { width: 100%; margin-top: 19px; }
+    .linkbtn { background: none; color: #bba5ff; padding: 8px; }
+    .auth-switch { text-align: center; margin-top: 16px; color: var(--muted); font-size: 13px; }
 
-.mine .bubble {
-  background: color-mix(in srgb, var(--hds-message-color, #8b5cf6) 82%, transparent);
-  color: var(--hds-message-text-color, #f4f4fb);
-}
-.mine .bubble::before {
-  background-image: var(--hds-message-border, none);
-}
+    .notice {
+      margin-top: 13px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #1d1930;
+      color: #d9ceff;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
 
-.bubble-settings-section {
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
-}
+    .notice.error { background: #321821; color: #ffc0cb; }
 
-.bubble-settings-section h3 {
-  font-size: 14px;
-  margin: 0 0 8px;
-}
+    /* Main application layout */
 
-.bubble-color-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 12px 0;
-}
+    .app {
+      height: 100dvh;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 66px 270px minmax(0,1fr);
+      max-width: 1500px;
+      margin: auto;
+      border-left: 1px solid #242436;
+      border-right: 1px solid #242436;
+      background: #0d0d15;
+      overflow: hidden;
+    }
 
-.bubble-color-row label {
-  flex: 1;
-  margin: 0;
-}
+    /* Server rail */
 
-.bubble-color {
-  width: 48px;
-  height: 38px;
-  padding: 3px;
-  cursor: pointer;
-}
+    .server-rail {
+      min-width: 0;
+      background: #0a0a12;
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 0;
+      overflow-y: auto;
+      z-index: 5;
+    }
 
-.bubble-file {
-  margin: 8px 0;
-  font-size: 12px;
-}
+    .rail-button {
+      width: 46px;
+      height: 46px;
+      flex: 0 0 46px;
+      border-radius: 16px;
+      background: #1b1b2a;
+      color: #e9e3ff;
+      display: grid;
+      place-items: center;
+      font-size: 19px;
+      font-weight: 800;
+      position: relative;
+      transition: border-radius .15s,background .15s;
+    }
 
-.bubble-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
-}
+    .rail-button:hover,
+    .rail-button.active {
+      border-radius: 13px;
+      background: #7046c8;
+      color: white;
+    }
 
-.bubble-actions button {
-  flex: 1;
-}
+    .rail-button.active::before {
+      content: "";
+      position: absolute;
+      left: -10px;
+      width: 4px;
+      height: 25px;
+      background: white;
+      border-radius: 0 5px 5px 0;
+    }
 
-.settings-secondary {
-  background: #29293b;
-  color: var(--text);
-  border-radius: 8px;
-  padding: 10px;
-  font-weight: 700;
-}
-    
-html,
-body {
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  overflow: hidden;
-}
+    .rail-divider {
+      width: 30px;
+      height: 2px;
+      flex: 0 0 2px;
+      background: #29293b;
+      border-radius: 5px;
+    }
 
-body {
-  min-height: 0;
-}
+    .server-rail-list {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+    }
 
-.app {
-  width: 100%;
-  height: 100vh;
-  height: 100dvh;
-  min-height: 0;
-  overflow: hidden;
-}
+    .server-rail-icon {
+      width: 46px;
+      height: 46px;
+      flex: 0 0 46px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #29233d;
+      color: white;
+      display: grid;
+      place-items: center;
+      font-weight: 850;
+      font-size: 17px;
+      position: relative;
+      transition: border-radius .15s,background .15s;
+    }
 
-.sidebar,
-.chat {
-  min-height: 0;
-  min-width: 0;
-}
+    .server-rail-icon:hover,
+    .server-rail-icon.active {
+      border-radius: 13px;
+      background: #7046c8;
+    }
 
-.sidebar {
-  overflow: hidden;
-}
+    .server-rail-icon.active::before {
+      content: "";
+      position: absolute;
+      left: -10px;
+      width: 4px;
+      height: 25px;
+      background: white;
+      border-radius: 0 5px 5px 0;
+    }
 
-.people {
-  min-height: 0;
-  overflow-y: auto;
-}
+    .server-rail-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
 
-.chat {
-  height: 100%;
-  overflow: hidden;
-}
+    .rail-add {
+      background: #162c24;
+      color: #65e6a1;
+      font-size: 25px;
+    }
 
-.chat-head,
-.composer {
-  flex-shrink: 0;
-}
+    .rail-add:hover { background: #238653; color: white; }
 
-.messages {
-  flex: 1 1 0;
-  min-height: 0;
-  min-width: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
+    /* DM and server sidebars */
 
-.hds-chat-image {
-  display: block;
-  width: auto;
-  height: auto;
-  max-width: min(100%, 360px);
-  max-height: 320px;
-  object-fit: contain;
-  border-radius: 8px;
-}
+    .sidebar,
+    .server-sidebar {
+      min-width: 0;
+      min-height: 0;
+      background: #101019;
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .server-sidebar { display: none; }
+
+    .app.server-mode .sidebar { display: none; }
+    .app.server-mode .server-sidebar { display: flex; }
+
+    .side-head {
+      padding: 22px 18px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .side-head .brand { font-size: 22px; }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+      color: #777790;
+      text-transform: uppercase;
+      margin: 22px 13px 10px;
+    }
+
+    .search-wrap { padding: 0 13px; }
+    .search-wrap input { padding: 10px 12px; font-size: 13px; }
+
+    .people {
+      padding: 0 8px;
+      overflow: auto;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .person {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      text-align: left;
+      background: transparent;
+      color: var(--text);
+      padding: 11px 10px;
+      border-radius: 11px;
+      margin: 2px 0;
+    }
+
+    .person:hover,.person.active { background: #232035; }
+    .person.active { box-shadow: inset 3px 0 #9b75ff; }
+
+    .avatar {
+      flex: none;
+      width: 38px;
+      height: 38px;
+      border-radius: 13px;
+      background: linear-gradient(135deg,#514071,#25243a);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #e3d7ff;
+      overflow: hidden;
+    }
+
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      object-fit: cover;
+      display: block;
+    }
+
+    .person-info { min-width: 0; flex: 1; }
+    .person-name { font-size: 13px; font-weight: 750; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .person-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+    .unread-count {
+      flex: none;
+      min-width: 21px;
+      height: 21px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: #8b5cf6;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px #8b5cf644;
+    }
+
+    .side-footer {
+      border-top: 1px solid var(--line);
+      padding: 13px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .me-text { min-width: 0; flex: 1; }
+    .me-name { font-size: 13px; font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .me-name-row { display: flex; align-items: center; min-width: 0; gap: 3px; }
+    .me-name-row .me-name { min-width: 0; flex: 0 1 auto; }
+    .me-name-row .verified-badge { flex: none; width: 16px; height: 16px; margin-left: 0; }
+
+    .signout {
+      background: #242033;
+      color: #d5c9ff;
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+
+    .settings-button { padding: 8px 10px; font-size: 17px; }
+
+    /* Server sidebar */
+
+    .server-side-head {
+      min-height: 65px;
+      padding: 17px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 850;
+      overflow-wrap: anywhere;
+    }
+
+    .server-side-name {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .server-side-actions {
+      display: flex;
+      gap: 5px;
+    }
+
+    .server-side-actions button {
+      background: #242033;
+      color: #d5c9ff;
+      border-radius: 8px;
+      width: 30px;
+      height: 30px;
+      font-size: 17px;
+    }
+
+    .channel-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 19px 13px 8px;
+      color: #85859f;
+      font-size: 11px;
+      font-weight: 850;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .channel-heading button {
+      background: transparent;
+      color: #aaa0c8;
+      font-size: 19px;
+      padding: 0 5px;
+    }
+
+    .channel-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 0 8px 10px;
+    }
+
+    .channel-button {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px;
+      margin: 2px 0;
+      border-radius: 9px;
+      text-align: left;
+      color: #aaaabd;
+      background: transparent;
+      font-size: 13px;
+    }
+
+    .channel-button:hover,
+    .channel-button.active {
+      background: #232035;
+      color: white;
+    }
+
+    .channel-hash {
+      color: #777790;
+      font-size: 19px;
+      font-weight: 400;
+    }
+
+    .server-side-footer {
+      padding: 12px;
+      border-top: 1px solid var(--line);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Chat */
+
+    .chat {
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .chat-head {
+      height: 78px;
+      display: flex;
+      align-items: center;
+      padding: 0 24px;
+      border-bottom: 1px solid var(--line);
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .chat-head .avatar { width: 41px; height: 41px; }
+    .chat-title { font-weight: 800; }
+    .chat-status { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .empty {
+      flex: 1;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 30px;
+    }
+
+    .empty-inner { max-width: 350px; }
+
+    .empty-icon {
+      width: 76px;
+      height: 76px;
+      border: 1px solid #38304e;
+      background: #1a1428;
+      color: #c8b5ff;
+      border-radius: 25px;
+      display: grid;
+      place-items: center;
+      font-size: 33px;
+      margin: 0 auto 18px;
+    }
+
+    .empty h2 { font-size: 23px; margin: 0 0 7px; }
+    .empty p { color: var(--muted); margin: 0; }
+
+    .messages {
+      flex: 1 1 0;
+      min-height: 0;
+      min-width: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 24px clamp(14px,4vw,42px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .day-note { text-align: center; color: #777790; font-size: 11px; margin: 4px 0 10px; }
+
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: min(70%,500px);
+      align-self: flex-start;
+    }
+
+    .msg-row.mine { align-self: flex-end; align-items: flex-end; }
+
+    .bubble {
+      position: relative;
+      background: color-mix(in srgb,var(--hds-message-color,#292938) 82%,transparent);
+      color: var(--hds-message-text-color,#f4f4fb);
+      border: 3px solid transparent;
+      border-radius: 12px;
+      padding: 8px 10px;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+      box-sizing: border-box;
+    }
+
+    .bubble::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      background-image: var(--hds-message-border,none);
+      background-size: 100% 100%;
+      background-position: center;
+      background-repeat: no-repeat;
+      border-radius: inherit;
+      pointer-events: none;
+    }
+
+    .bubble-text { position: relative; z-index: 1; color: var(--hds-message-text-color,#f4f4fb); }
+
+    .mine .bubble {
+      background: color-mix(in srgb,var(--hds-outgoing-color,#8b5cf6) 82%,transparent);
+      color: var(--hds-outgoing-text-color,#f4f4fb);
+    }
+
+    .msg-time { font-size: 10px; color: #85859f; margin: 5px 4px 0; }
+
+    .composer {
+      padding: 14px clamp(12px,3vw,28px) 20px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+      flex-shrink: 0;
+    }
+
+    .composer input { flex: 1; min-width: 0; resize: none; padding: 13px 14px; border-radius: 13px; }
+    .send { height: 46px; padding: 0 18px; border-radius: 12px; }
+    .mobile-top { display: none; background: #242033; color: #e0d5ff; border-radius: 9px; padding: 8px 11px; }
+
+    .hds-chat-image {
+      display: block;
+      width: auto;
+      height: auto;
+      max-width: min(100%,360px);
+      max-height: 320px;
+      object-fit: contain;
+      border-radius: 8px;
+    }
+
+    /* Settings */
+
+    .settings-panel {
+      position: fixed;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      margin: 0;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--panel2);
+      width: min(500px,calc(100vw - 16px));
+      max-height: calc(100dvh - 16px);
+      overflow-y: auto;
+      z-index: 1000;
+    }
+
+    .settings-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .settings-close { background: transparent; color: var(--text); font-size: 23px; }
+    .settings-label { display: block; margin: 10px 0 6px; }
+    .settings-description { color: var(--muted); font-size: 12px; }
+    .settings-action { width: 100%; padding: 10px; border-radius: 8px; background: var(--accent); color: white; font-weight: 700; }
+    .bubble-settings-section { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .bubble-settings-section h3 { font-size: 14px; margin: 0 0 8px; }
+    .bubble-color-row { display: flex; align-items: center; gap: 10px; margin: 12px 0; }
+    .bubble-color-row label { flex: 1; margin: 0; }
+    .bubble-color { width: 48px; height: 38px; padding: 3px; cursor: pointer; }
+    .bubble-file { margin: 8px 0; font-size: 12px; }
+    .bubble-actions { display: flex; gap: 8px; margin-top: 12px; }
+    .bubble-actions button { flex: 1; }
+    .settings-secondary { background: #29293b; color: var(--text); border-radius: 8px; padding: 10px; font-weight: 700; }
+
+    /* Create server / channel dialogs */
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      background: #000a;
+      backdrop-filter: blur(5px);
+    }
+
+    .modal-card {
+      width: min(100%,430px);
+      padding: 23px;
+      background: #151522;
+      border: 1px solid #39364d;
+      border-radius: 18px;
+      box-shadow: 0 25px 90px #000a;
+    }
+
+    .modal-card h2 { margin: 0 0 5px; font-size: 21px; }
+    .modal-card p { color: var(--muted); font-size: 13px; margin: 0 0 15px; }
+    .modal-actions { display: flex; gap: 9px; margin-top: 18px; }
+    .modal-actions button { flex: 1; }
+    .modal-cancel { background: #29293b; color: white; border-radius: 10px; padding: 11px; }
+    .modal-error { color: #ff9eae; font-size: 12px; margin-top: 10px; overflow-wrap: anywhere; }
+
+    @media(max-width:680px) {
+      .app {
+        grid-template-columns: 58px minmax(0,1fr);
+        border: 0;
+      }
+
+      .server-rail { grid-column: 1; grid-row: 1; }
+      .sidebar,.server-sidebar { grid-column: 2; grid-row: 1; }
+      .chat { display: none; grid-column: 2; grid-row: 1; }
+
+      .app.chat-open .sidebar,
+      .app.chat-open .server-sidebar { display: none !important; }
+
+      .app.chat-open .chat { display: flex; }
+
+      .rail-button,.server-rail-icon { width: 42px; height: 42px; flex-basis: 42px; }
+      .rail-button.active::before,.server-rail-icon.active::before { left: -8px; }
+      .side-head { padding: 15px; }
+      .chat-head { padding: 0 13px; height: 68px; }
+      .messages { padding: 18px 13px; }
+      .msg-row { max-width: 88%; }
+      .mobile-top { display: block; }
+      .auth-card { padding: 25px; }
+    }
   </style>
 </head>
+
 <body>
   <section id="authScreen" class="auth-wrap">
     <div class="auth-card">
       <div class="brand"><div class="logo">H</div><span>HDS</span></div>
       <h1 id="authTitle">Welcome to HDS</h1>
       <p id="authDescription">Your conversations, all in one place.</p>
+
       <form id="authForm">
         <div id="usernameField" class="hidden">
           <label for="username">Username</label>
-          <input
-            id="username"
-            name="username"
-            maxlength="24"
-            autocomplete="username"
-            placeholder="yourname"
-            pattern="[A-Za-z0-9_]{3,24}"
-            disabled
-          >
+          <input id="username" name="username" maxlength="24"
+            autocomplete="username" placeholder="yourname"
+            pattern="[A-Za-z0-9_]{3,24}" disabled>
         </div>
-        <label for="email">Email</label><input id="email" type="email" required autocomplete="email" placeholder="you@example.com">
-        <label for="password">Password</label><input id="password" type="password" required minlength="8" autocomplete="current-password" placeholder="At least 8 characters">
+
+        <label for="email">Email</label>
+        <input id="email" type="email" required autocomplete="email" placeholder="you@example.com">
+
+        <label for="password">Password</label>
+        <input id="password" type="password" required minlength="8"
+          autocomplete="current-password" placeholder="At least 8 characters">
+
         <button id="authSubmit" class="primary wide" type="submit">Log in</button>
       </form>
-      <div class="auth-switch"><span id="switchText">New to HDS?</span> <button id="switchMode" class="linkbtn" type="button">Create account</button></div>
+
+      <div class="auth-switch">
+        <span id="switchText">New to HDS?</span>
+        <button id="switchMode" class="linkbtn" type="button">Create account</button>
+      </div>
+
       <div id="authNotice" class="notice hidden" role="status"></div>
       <p class="small" style="margin:18px 0 0">Use a unique password. Never reuse your email password here.</p>
     </div>
   </section>
 
   <main id="app" class="app hidden">
+
+    <!-- Server rail -->
+    <nav class="server-rail" aria-label="Servers">
+      <button id="homeButton" class="rail-button active" type="button"
+        title="Direct messages" aria-label="Direct messages">H</button>
+
+      <div class="rail-divider"></div>
+
+      <div id="serverRailList" class="server-rail-list"></div>
+
+      <div class="rail-divider"></div>
+
+      <button id="createServerButton" class="rail-button rail-add"
+        type="button" title="Create a server" aria-label="Create a server">+</button>
+    </nav>
+
+    <!-- Existing DM sidebar -->
     <aside class="sidebar">
-      <div class="side-head"><div class="brand"><div class="logo">H</div><span>HDS</span></div><div class="muted small" style="margin:8px 0 0 2px">Direct messages, made simple.</div></div>
+      <div class="side-head">
+        <div class="brand"><div class="logo">H</div><span>HDS</span></div>
+        <div class="muted small" style="margin:8px 0 0 2px">Direct messages, made simple.</div>
+      </div>
+
       <div class="section-label">Find people</div>
-      <div class="search-wrap"><input id="userSearch" type="search" placeholder="Search usernames…" autocomplete="off" aria-label="Search usernames"></div>
+      <div class="search-wrap">
+        <input id="userSearch" type="search" placeholder="Search usernames…"
+          autocomplete="off" aria-label="Search usernames">
+      </div>
+
       <div class="section-label" id="peopleLabel">People</div>
-      <div id="people" class="people"><div class="muted small" style="padding:12px">Loading people…</div></div>
-      
-<div class="side-footer">
-  <div class="avatar" id="myAvatar">?</div>
-  <div class="me-text">
-    <div class="me-name-row">
-      <div class="me-name" id="myName">Account</div>
-      <img
-        id="myVerifiedIcon"
-        class="verified-badge hidden"
-        src="https://amcool-69.github.io/HDS/verified.png"
-        alt="Verified"
-        title="Verified account"
-      >
-    </div>
-    <div class="person-sub">Signed in</div>
-  </div>
+      <div id="people" class="people">
+        <div class="muted small" style="padding:12px">Loading people…</div>
+      </div>
 
-  <button
-    id="openSettings"
-    class="signout settings-button"
-    type="button"
-    title="Settings"
-    aria-label="Settings"
-  >⚙</button>
+      <div class="side-footer">
+        <div class="avatar" id="myAvatar">?</div>
+        <div class="me-text">
+          <div class="me-name-row">
+            <div class="me-name" id="myName">Account</div>
+            <img id="myVerifiedIcon" class="verified-badge hidden"
+              src="https://amcool-69.github.io/HDS/verified.png"
+              alt="Verified" title="Verified account">
+          </div>
+          <div class="person-sub">Signed in</div>
+        </div>
 
-  <button id="signOut" class="signout" type="button">
-    Log out
-  </button>
-</div>
+        <button id="openSettings" class="signout settings-button"
+          type="button" title="Settings" aria-label="Settings">⚙</button>
 
-<div id="settingsPanel" class="settings-panel hidden">
-  <div class="settings-heading">
-    <strong>Settings</strong>
-    <button
-      id="closeSettings"
-      class="settings-close"
-      type="button"
-      aria-label="Close settings"
-    >×</button>
-  </div>
+        <button id="signOut" class="signout" type="button">Log out</button>
+      </div>
 
-  <label class="settings-label" for="avatarFile">Profile picture</label>
-  <p class="settings-description">PNG or JPEG, maximum 5 MB.</p>
+      <div id="settingsPanel" class="settings-panel hidden">
+        <div class="settings-heading">
+          <strong>Settings</strong>
+          <button id="closeSettings" class="settings-close"
+            type="button" aria-label="Close settings">×</button>
+        </div>
 
-  <input
-    id="avatarFile"
-    type="file"
-    accept="image/png,image/jpeg,.png,.jpg,.jpeg"
-    hidden
-  >
+        <label class="settings-label" for="avatarFile">Profile picture</label>
+        <p class="settings-description">PNG or JPEG, maximum 5 MB.</p>
 
-  <button id="changeAvatar" class="settings-action" type="button">
-    Change profile picture
-  </button>
+        <input id="avatarFile" type="file"
+          accept="image/png,image/jpeg,.png,.jpg,.jpeg" hidden>
 
-  <p id="avatarStatus" class="settings-description" role="status"></p>
-  
-<div class="bubble-settings-section">
-  <h3>Chat appearance</h3>
-  <p class="settings-description">
-    Customize the message bubbles you see in your chats.
-  </p>
+        <button id="changeAvatar" class="settings-action" type="button">
+          Change profile picture
+        </button>
 
-  <div class="bubble-color-row">
-    <label for="incomingBubbleColor">Incoming colour</label>
-    <input id="incomingBubbleColor" class="bubble-color"
-      type="color" value="#292938">
-  </div>
+        <p id="avatarStatus" class="settings-description" role="status"></p>
 
-  <div class="bubble-color-row">
-    <label for="outgoingBubbleColor">Outgoing colour</label>
-    <input id="outgoingBubbleColor" class="bubble-color"
-      type="color" value="#8b5cf6">
-  </div>
-  
-<h3>Message text colours</h3>
+        <div class="bubble-settings-section">
+          <h3>Chat appearance</h3>
+          <p class="settings-description">Customize the message bubbles you see in your chats.</p>
 
-<div class="bubble-color-row">
-  <label for="incomingTextColor">Incoming text colour</label>
-  <input id="incomingTextColor" class="bubble-color"
-    type="color" value="#f4f4fb">
-</div>
+          <div class="bubble-color-row">
+            <label for="incomingBubbleColor">Incoming colour</label>
+            <input id="incomingBubbleColor" class="bubble-color" type="color" value="#292938">
+          </div>
 
-<div class="bubble-color-row">
-  <label for="outgoingTextColor">Outgoing text colour</label>
-  <input id="outgoingTextColor" class="bubble-color"
-    type="color" value="#f4f4fb">
-</div>
+          <div class="bubble-color-row">
+            <label for="outgoingBubbleColor">Outgoing colour</label>
+            <input id="outgoingBubbleColor" class="bubble-color" type="color" value="#8b5cf6">
+          </div>
 
-  <h3>PNG borders</h3>
+          <h3>Message text colours</h3>
 
-  <label for="incomingBubbleFile">Incoming message border</label>
-  <input id="incomingBubbleFile" class="bubble-file"
-    type="file" accept="image/png,.png">
+          <div class="bubble-color-row">
+            <label for="incomingTextColor">Incoming text colour</label>
+            <input id="incomingTextColor" class="bubble-color" type="color" value="#f4f4fb">
+          </div>
 
-  <p id="incomingBubbleStatus" class="settings-description">
-    No custom border selected.
-  </p>
+          <div class="bubble-color-row">
+            <label for="outgoingTextColor">Outgoing text colour</label>
+            <input id="outgoingTextColor" class="bubble-color" type="color" value="#f4f4fb">
+          </div>
 
-  <label for="outgoingBubbleFile">Outgoing message border</label>
-  <input id="outgoingBubbleFile" class="bubble-file"
-    type="file" accept="image/png,.png">
+          <h3>PNG borders</h3>
 
-  <p id="outgoingBubbleStatus" class="settings-description">
-    No custom border selected.
-  </p>
+          <label for="incomingBubbleFile">Incoming message border</label>
+          <input id="incomingBubbleFile" class="bubble-file" type="file" accept="image/png,.png">
+          <p id="incomingBubbleStatus" class="settings-description">No custom border selected.</p>
 
-  <div class="bubble-actions">
-    <button id="saveBubbleSettings" class="settings-action"
-      type="button">Save changes</button>
-    <button id="resetBubbleSettings" class="settings-secondary"
-      type="button">Reset</button>
-  </div>
+          <label for="outgoingBubbleFile">Outgoing message border</label>
+          <input id="outgoingBubbleFile" class="bubble-file" type="file" accept="image/png,.png">
+          <p id="outgoingBubbleStatus" class="settings-description">No custom border selected.</p>
 
-  <p id="bubbleSettingsStatus" class="settings-description"
-    role="status" aria-live="polite"></p>
-</div>
+          <div class="bubble-actions">
+            <button id="saveBubbleSettings" class="settings-action" type="button">Save changes</button>
+            <button id="resetBubbleSettings" class="settings-secondary" type="button">Reset</button>
+          </div>
 
-</div>
-
+          <p id="bubbleSettingsStatus" class="settings-description" role="status" aria-live="polite"></p>
+        </div>
+      </div>
     </aside>
+
+    <!-- Server channel sidebar -->
+    <aside id="serverSidebar" class="server-sidebar">
+      <div class="server-side-head">
+        <span id="serverSideName" class="server-side-name">Server</span>
+        <div class="server-side-actions">
+          <button id="serverRefreshButton" type="button" title="Refresh server">↻</button>
+        </div>
+      </div>
+
+      <div class="channel-heading">
+        <span>Text channels</span>
+        <button id="createChannelButton" type="button" title="Create channel">+</button>
+      </div>
+
+      <div id="channelList" class="channel-list">
+        <div class="muted small" style="padding:10px">Choose a server.</div>
+      </div>
+
+      <div class="server-side-footer">
+        <span id="serverMemberInfo">Your server space</span>
+      </div>
+    </aside>
+
+    <!-- Shared chat area -->
     <section class="chat">
       <header class="chat-head">
-        <button id="backButton" class="mobile-top">← Back</button>
+        <button id="backButton" class="mobile-top" type="button">← Back</button>
         <div id="chatAvatar" class="avatar">H</div>
-        <div><div id="chatName" class="chat-title">Choose someone</div><div id="chatSub" class="chat-status">Your DMs will appear here</div></div>
+        <div>
+          <div id="chatName" class="chat-title">Choose someone</div>
+          <div id="chatSub" class="chat-status">Your DMs will appear here</div>
+        </div>
       </header>
-      <div id="chatEmpty" class="empty"><div class="empty-inner"><div class="empty-icon">✦</div><h2>Your space to talk.</h2><p>Choose someone from the list to start a direct message. Search a username to find people on HDS.</p></div></div>
+
+      <div id="chatEmpty" class="empty">
+        <div class="empty-inner">
+          <div class="empty-icon">✦</div>
+          <h2>Your space to talk.</h2>
+          <p>Choose someone from the list to start a direct message. Search a username to find people on HDS.</p>
+        </div>
+      </div>
+
       <div id="messages" class="messages hidden" aria-live="polite"></div>
-      <form id="composer" class="composer hidden"><input id="messageInput" maxlength="2000" placeholder="Write a message…" autocomplete="off" aria-label="Message"><button class="primary send" type="submit">Send ↗</button></form>
+
+      <form id="composer" class="composer hidden">
+        <input id="messageInput" maxlength="2000"
+          placeholder="Write a message…" autocomplete="off" aria-label="Message">
+        <button class="primary send" type="submit">Send ↗</button>
+      </form>
     </section>
   </main>
 
+  <!-- Create server dialog -->
+  <div id="createServerModal" class="modal-backdrop hidden">
+    <form id="createServerForm" class="modal-card">
+      <h2>Create a server</h2>
+      <p>Create your own HDS community. You will become its owner.</p>
+
+      <label for="newServerName">Server name</label>
+      <input id="newServerName" maxlength="50" required
+        placeholder="My awesome server">
+
+      <label for="newServerDescription">Description (optional)</label>
+      <input id="newServerDescription" maxlength="200"
+        placeholder="What is this server about?">
+
+      <div id="createServerError" class="modal-error" role="status"></div>
+
+      <div class="modal-actions">
+        <button id="cancelCreateServer" class="modal-cancel" type="button">Cancel</button>
+        <button id="confirmCreateServer" class="primary" type="submit">Create server</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Create channel dialog -->
+  <div id="createChannelModal" class="modal-backdrop hidden">
+    <form id="createChannelForm" class="modal-card">
+      <h2>Create a channel</h2>
+      <p>Add another text channel to this server.</p>
+
+      <label for="newChannelName">Channel name</label>
+      <input id="newChannelName" maxlength="50" required
+        placeholder="announcements">
+
+      <div id="createChannelError" class="modal-error" role="status"></div>
+
+      <div class="modal-actions">
+        <button id="cancelCreateChannel" class="modal-cancel" type="button">Cancel</button>
+        <button id="confirmCreateChannel" class="primary" type="submit">Create channel</button>
+      </div>
+    </form>
+  </div>
+
 <script>
 (() => {
-  // 1) Replace these two values with your Supabase project's URL and publishable key.
-const SUPABASE_URL = "https://jxphxpgrwzsiaqrcakbz.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_9rioOwsc_HZpa42rSLiuYA_sZGfYvrk";
+  const SUPABASE_URL = "https://jxphxpgrwzsiaqrcakbz.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_9rioOwsc_HZpa42rSLiuYA_sZGfYvrk";
 
   const $ = id => document.getElementById(id);
-  const authScreen = $("authScreen"), app = $("app");
-  let db = null, currentUser = null, myProfile = null, selectedUser = null;
-  let messagesChannel = null;
 
-function stopRealtime() {
-  if (messagesChannel && db) {
-    db.removeChannel(messagesChannel);
-    messagesChannel = null;
-  }
-}
-  let signupMode = false, peopleCache = [], refreshTimer = null, searchTimer = null;
+  const authScreen = $("authScreen");
+  const app = $("app");
+
+  let db = null;
+  let currentUser = null;
+  let myProfile = null;
+  let selectedUser = null;
+  let selectedServer = null;
+  let selectedChannel = null;
+  let serverList = [];
+  let channelList = [];
+  let serverMessagesChannel = null;
+  let messagesChannel = null;
+  let signupMode = false;
+  let peopleCache = [];
+  let refreshTimer = null;
+  let searchTimer = null;
   let unreadCounts = new Map();
+
   const dmRing = new Audio("./ring.mp3");
   dmRing.preload = "auto";
+
   let knownDmIds = new Set();
   let dmNotificationsReady = false;
 
-  // Prime audio playback silently after the user's first interaction.
-  // Actual notification sounds are played only by checkBackgroundDMs()
-  // while the tab is hidden.
   document.addEventListener("click", () => {
     dmRing.muted = true;
     dmRing.play().then(() => {
@@ -506,70 +997,140 @@ function stopRealtime() {
     });
   }, { once: true });
 
-  let lastRenderedMessagesKey = null;
   const hdsImageUrlCache = new Map();
-  let lastMessagesRenderedAt = 0;
-  let lastRenderedImagesFailed = false;
 
-  const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  const escapeHtml = value =>
+    String(value ?? "").replace(/[&<>"']/g, ch => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[ch]));
+
   const initials = name => (name || "?").trim().slice(0,1).toUpperCase();
-  const setNotice = (message, error=false) => { const el=$("authNotice"); el.textContent=message; el.classList.remove("hidden","error"); if(error)el.classList.add("error"); };
+
+  const setNotice = (message,error=false) => {
+    const el = $("authNotice");
+    el.textContent = message;
+    el.classList.remove("hidden","error");
+    if (error) el.classList.add("error");
+  };
+
   const clearNotice = () => $("authNotice").classList.add("hidden");
-  const prettyTime = value => new Date(value).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
+
+  const prettyTime = value =>
+    new Date(value).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
+
   const usernameValid = value => /^[A-Za-z0-9_]{3,24}$/.test(value);
 
-  function setAvatar(element, avatarUrl, username) {
+  function setAvatar(element,avatarUrl,username) {
     if (!element) return;
 
     if (avatarUrl) {
       element.replaceChildren();
-
       const image = document.createElement("img");
       image.src = avatarUrl;
       image.alt = "";
-
       element.appendChild(image);
     } else {
       element.textContent = username
-        ? username.slice(0, 2).toUpperCase()
+        ? username.slice(0,2).toUpperCase()
         : "?";
     }
   }
 
-  function showAuth(){ authScreen.classList.remove("hidden"); app.classList.add("hidden"); }
-  function showApp(){ authScreen.classList.add("hidden"); app.classList.remove("hidden"); }
+  function showAuth() {
+    authScreen.classList.remove("hidden");
+    app.classList.add("hidden");
+  }
 
-  function setAuthMode(signup){
-    signupMode=signup;
-    $("authTitle").textContent=signup?"Create your HDS account":"Welcome to HDS";
-    $("authDescription").textContent=signup?"Pick a username and start connecting.":"Your conversations, all in one place.";
+  function showApp() {
+    authScreen.classList.add("hidden");
+    app.classList.remove("hidden");
+  }
+
+  function setAuthMode(signup) {
+    signupMode = signup;
+    $("authTitle").textContent = signup ? "Create your HDS account" : "Welcome to HDS";
+    $("authDescription").textContent = signup
+      ? "Pick a username and start connecting."
+      : "Your conversations, all in one place.";
     $("usernameField").classList.toggle("hidden",!signup);
     $("username").disabled = !signup;
     $("username").required = signup;
-    $("authSubmit").textContent=signup?"Create account":"Log in";
-    $("switchText").textContent=signup?"Already have an account?":"New to HDS?";
-    $("switchMode").textContent=signup?"Log in":"Create account";
-    $("password").autocomplete=signup?"new-password":"current-password";
+    $("authSubmit").textContent = signup ? "Create account" : "Log in";
+    $("switchText").textContent = signup ? "Already have an account?" : "New to HDS?";
+    $("switchMode").textContent = signup ? "Log in" : "Create account";
+    $("password").autocomplete = signup ? "new-password" : "current-password";
     clearNotice();
   }
 
-  $("switchMode").addEventListener("click",()=>setAuthMode(!signupMode));
+  $("switchMode").addEventListener("click",() => setAuthMode(!signupMode));
 
-  async function boot(){
-    if(!window.supabase){setNotice("Could not load the messaging library. Refresh the page and try again.",true);return;}
-    if(SUPABASE_URL.startsWith("YOUR_") || SUPABASE_PUBLISHABLE_KEY.startsWith("YOUR_")){
-      setNotice("Setup needed: add your Supabase project URL and publishable key in index.html.",true);return;
+  function stopRealtime() {
+    if (messagesChannel && db) {
+      db.removeChannel(messagesChannel);
+      messagesChannel = null;
     }
-    db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-    const {data,error}=await db.auth.getSession();
-    if(error){setNotice(error.message,true);return;}
-    if(data.session) await enterApp(data.session.user);
-    else showAuth();
-    db.auth.onAuthStateChange((event,session)=>{
-      if(event==="SIGNED_OUT"){
-        currentUser=null;
-        myProfile=null;
-        selectedUser=null;
+
+    stopServerRealtime();
+  }
+
+  function stopServerRealtime() {
+    if (serverMessagesChannel && db) {
+      db.removeChannel(serverMessagesChannel);
+      serverMessagesChannel = null;
+    }
+  }
+
+  function stopRefresh() {
+    if (refreshTimer) clearInterval(refreshTimer);
+    refreshTimer = null;
+
+    if (searchTimer) clearTimeout(searchTimer);
+    searchTimer = null;
+
+    stopRealtime();
+  }
+
+  async function boot() {
+    if (!window.supabase) {
+      setNotice("Could not load the messaging library. Refresh the page and try again.",true);
+      return;
+    }
+
+    if (SUPABASE_URL.startsWith("YOUR_") ||
+        SUPABASE_PUBLISHABLE_KEY.startsWith("YOUR_")) {
+      setNotice("Setup needed: add your Supabase project URL and publishable key in index.html.",true);
+      return;
+    }
+
+    db = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_PUBLISHABLE_KEY
+    );
+
+    const {data,error} = await db.auth.getSession();
+
+    if (error) {
+      setNotice(error.message,true);
+      return;
+    }
+
+    if (data.session) {
+      await enterApp(data.session.user);
+    } else {
+      showAuth();
+    }
+
+    db.auth.onAuthStateChange((event,session) => {
+      if (event === "SIGNED_OUT") {
+        currentUser = null;
+        myProfile = null;
+        selectedUser = null;
+        selectedServer = null;
+        selectedChannel = null;
         unreadCounts.clear();
         stopRefresh();
         showAuth();
@@ -577,53 +1138,71 @@ function stopRealtime() {
     });
   }
 
-  $("authForm").addEventListener("submit",async event=>{
-    event.preventDefault(); clearNotice();
-    if(!db){setNotice("Finish the Supabase setup first.",true);return;}
-    const email=$("email").value.trim(), password=$("password").value;
-    const button=$("authSubmit"); button.disabled=true;
-    try{
-      if(signupMode){
-        const username=$("username").value.trim();
-        if(!usernameValid(username)){setNotice("Username must be 3–24 characters using letters, numbers, or underscores.",true);return;}
-        const {data,error}=await db.auth.signUp({email,password,options:{data:{username}}});
-        if(error)throw error;
-        if(data.session) await enterApp(data.user);
-        else setNotice("Account created! Check your email to confirm it, then log in.");
-      }else{
-        const {data,error}=await db.auth.signInWithPassword({email,password});
-        if(error)throw error;
-        await enterApp(data.user);
-      }
-    }catch(error){setNotice(error.message || "Something went wrong.",true);}
-    finally{button.disabled=false;}
-  });
+  $("authForm").addEventListener("submit",async event => {
+    event.preventDefault();
+    clearNotice();
 
-  async function enterApp(user) {
-    const { data: profile, error } = await db
-      .from("profiles")
-      .select("id,username,verified,avatar")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    if (error) {
-      currentUser = null;
-      myProfile = null;
-      console.error("Profile loading failed:", error);
-      showAuth();
-      setNotice(
-        "Couldn't load your profile. Check your Supabase profiles table and SELECT policy.",
-        true
-      );
+    if (!db) {
+      setNotice("Finish the Supabase setup first.",true);
       return;
     }
 
-    if (!profile) {
+    const email = $("email").value.trim();
+    const password = $("password").value;
+    const button = $("authSubmit");
+
+    button.disabled = true;
+
+    try {
+      if (signupMode) {
+        const username = $("username").value.trim();
+
+        if (!usernameValid(username)) {
+          setNotice("Username must be 3–24 characters using letters, numbers, or underscores.",true);
+          return;
+        }
+
+        const {data,error} = await db.auth.signUp({
+          email,
+          password,
+          options: {data:{username}}
+        });
+
+        if (error) throw error;
+
+        if (data.session) {
+          await enterApp(data.user);
+        } else {
+          setNotice("Account created! Check your email to confirm it, then log in.");
+        }
+      } else {
+        const {data,error} = await db.auth.signInWithPassword({email,password});
+        if (error) throw error;
+        await enterApp(data.user);
+      }
+    } catch (error) {
+      setNotice(error.message || "Something went wrong.",true);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  async function enterApp(user) {
+    const {data:profile,error} = await db
+      .from("profiles")
+      .select("id,username,verified,avatar")
+      .eq("id",user.id)
+      .maybeSingle();
+
+    if (error || !profile) {
       currentUser = null;
       myProfile = null;
+      console.error("Profile loading failed:",error);
       showAuth();
       setNotice(
-        "Your profile wasn't found. Check your Supabase profile creation setup.",
+        error
+          ? "Couldn't load your profile. Check your Supabase profiles table and SELECT policy."
+          : "Your profile wasn't found. Check your Supabase profile creation setup.",
         true
       );
       return;
@@ -633,7 +1212,8 @@ function stopRealtime() {
     myProfile = profile;
 
     $("myName").textContent = profile.username;
-    setAvatar($("myAvatar"), profile.avatar, profile.username);
+    setAvatar($("myAvatar"),profile.avatar,profile.username);
+
     $("myVerifiedIcon").classList.toggle(
       "hidden",
       profile.verified !== true
@@ -644,92 +1224,79 @@ function stopRealtime() {
     try {
       await loadBubbleSettings();
     } catch (error) {
-      console.error("Loading bubble settings failed:", error);
+      console.error("Loading bubble settings failed:",error);
       $("bubbleSettingsStatus").textContent =
         "Couldn't load saved bubble settings: " + error.message;
     }
 
-await loadPeople();
+    await loadPeople();
+    await loadServers();
 
-stopRealtime();
+    stopRealtime();
 
-messagesChannel = db
-  .channel("hds-messages-" + currentUser.id)
-  .on(
-    "postgres_changes",
-    {
-      event: "*",
-      schema: "public",
-      table: "messages"
-    },
-    async payload => {
-      const message = payload.new || payload.old;
+    messagesChannel = db
+      .channel("hds-messages-" + currentUser.id)
+      .on("postgres_changes",{
+        event:"*",
+        schema:"public",
+        table:"messages"
+      },async payload => {
+        const message = payload.new || payload.old;
+        if (!message || !currentUser) return;
 
-      if (!message || !currentUser) return;
+        if (
+          message.sender_id !== currentUser.id &&
+          message.receiver_id !== currentUser.id
+        ) return;
 
-      // Only process messages involving this account.
-      if (
-        message.sender_id !== currentUser.id &&
-        message.receiver_id !== currentUser.id
-      ) return;
+        const isIncoming = message.receiver_id === currentUser.id;
 
-      const isIncoming = message.receiver_id === currentUser.id;
-      const isOpenConversation = selectedUser &&
-        (
-          message.sender_id === selectedUser.id ||
-          message.receiver_id === selectedUser.id
-        );
+        const isOpenConversation = selectedUser &&
+          (
+            message.sender_id === selectedUser.id ||
+            message.receiver_id === selectedUser.id
+          );
 
-      // Refresh the open conversation when it changes.
-      if (isOpenConversation) {
-        await loadMessages(true);
-      }
+        if (isOpenConversation) {
+          await loadMessages(true);
+        }
 
-      // Play the notification sound for incoming messages.
-      if (
-        payload.eventType === "INSERT" &&
-        isIncoming &&
-        document.hidden
-      ) {
-        dmRing.currentTime = 0;
-        dmRing.play().catch(() => {});
-      }
+        if (
+          payload.eventType === "INSERT" &&
+          isIncoming &&
+          document.hidden
+        ) {
+          dmRing.currentTime = 0;
+          dmRing.play().catch(() => {});
+        }
 
-      // If the recipient is actively viewing this conversation, mark it read.
-      if (
-        isIncoming &&
-        isOpenConversation &&
-        isViewingConversation(message.sender_id)
-      ) {
-        await markConversationRead(message.sender_id);
-      } else if (isIncoming || payload.eventType === "UPDATE") {
-        await loadUnreadCounts();
-      }
-    }
-  )
-  .subscribe(status => {
-    console.log("HDS Realtime status:", status);
-  });
+        if (
+          isIncoming &&
+          isOpenConversation &&
+          isViewingConversation(message.sender_id)
+        ) {
+          await markConversationRead(message.sender_id);
+        } else if (isIncoming || payload.eventType === "UPDATE") {
+          await loadUnreadCounts();
+        }
+      })
+      .subscribe(status => {
+        console.log("HDS Realtime status:",status);
+      });
   }
 
-  function showFatal(message){$("people").innerHTML=`<div class="muted small" style="padding:12px">${escapeHtml(message)}</div>`;}
-  function stopRefresh() {
-  if (refreshTimer) clearInterval(refreshTimer);
-  refreshTimer = null;
+  function showFatal(message) {
+    $("people").innerHTML =
+      `<div class="muted small" style="padding:12px">${escapeHtml(message)}</div>`;
+  }
 
-  if (searchTimer) clearTimeout(searchTimer);
-  searchTimer = null;
-
-  stopRealtime();
-}
-
-  async function loadUnreadCounts(shouldRender = true) {
+  async function loadUnreadCounts(shouldRender=true) {
     if (!currentUser) return;
 
-    const { data, error } = await db.rpc("get_hds_unread_counts");
+    const {data,error} = await db.rpc("get_hds_unread_counts");
 
     if (error) {
-      console.error("Unread message counts could not be loaded:", error);
+      console.error("Unread message counts could not be loaded:",error);
       return;
     }
 
@@ -748,7 +1315,8 @@ messagesChannel = db
     const term = $("userSearch").value.trim();
 
     if (!peopleCache.length) {
-      list.innerHTML = `<div class="muted small" style="padding:12px">${term ? "No users match that search." : "No other users yet. Share HDS with a friend!"}</div>`;
+      list.innerHTML =
+        `<div class="muted small" style="padding:12px">${term ? "No users match that search." : "No other users yet. Share HDS with a friend!"}</div>`;
       return;
     }
 
@@ -756,27 +1324,39 @@ messagesChannel = db
       const unread = unreadCounts.get(String(person.id)) || 0;
 
       return `
-        <button class="person ${selectedUser?.id === person.id ? "active" : ""}" data-id="${escapeHtml(person.id)}">
-          <span class="avatar">${person.avatar ? `<img src="${escapeHtml(person.avatar)}" alt="">` : escapeHtml(initials(person.username))}</span>
+        <button class="person ${selectedUser?.id === person.id ? "active" : ""}"
+          data-id="${escapeHtml(person.id)}">
+          <span class="avatar">
+            ${person.avatar
+              ? `<img src="${escapeHtml(person.avatar)}" alt="">`
+              : escapeHtml(initials(person.username))}
+          </span>
           <span class="person-info">
             <span class="person-name">
-              ${escapeHtml(person.username)}${person.verified === true ? ` <img class="verified-badge" src="https://amcool-69.github.io/HDS/verified.png" alt="Verified" title="Verified account">` : ""}
+              ${escapeHtml(person.username)}
+              ${person.verified === true
+                ? `<img class="verified-badge" src="https://amcool-69.github.io/HDS/verified.png" alt="Verified" title="Verified account">`
+                : ""}
             </span>
             <span class="person-sub">Direct message</span>
           </span>
-          ${unread > 0 ? `<span class="unread-count" aria-label="${unread} unread messages">${unread > 99 ? "99+" : unread}</span>` : ""}
+          ${unread > 0
+            ? `<span class="unread-count">${unread > 99 ? "99+" : unread}</span>`
+            : ""}
         </button>
       `;
     }).join("");
 
-    list.querySelectorAll("[data-id]").forEach(button =>
-      button.addEventListener("click", () =>
-        selectPerson(peopleCache.find(person => person.id === button.dataset.id))
-      )
-    );
+    list.querySelectorAll("[data-id]").forEach(button => {
+      button.addEventListener("click",() => {
+        selectPerson(
+          peopleCache.find(person => person.id === button.dataset.id)
+        );
+      });
+    });
   }
 
-  async function loadPeople(quiet = false) {
+  async function loadPeople(quiet=false) {
     if (!currentUser || !myProfile) return;
 
     const term = $("userSearch").value.trim();
@@ -784,15 +1364,18 @@ messagesChannel = db
     let query = db
       .from("profiles")
       .select("id,username,verified,avatar")
-      .neq("id", currentUser.id)
+      .neq("id",currentUser.id)
       .order("username")
       .limit(100);
 
     if (term) {
-      query = query.ilike("username", `%${term.replace(/[%_\\]/g, "\\$&")}%`);
+      query = query.ilike(
+        "username",
+        `%${term.replace(/[%_\\]/g,"\\$&")}%`
+      );
     }
 
-    const { data, error } = await query;
+    const {data,error} = await query;
 
     if (error) {
       if (!quiet) showFatal("Couldn't load users. Check your profiles table permissions.");
@@ -804,13 +1387,13 @@ messagesChannel = db
     renderPeople();
   }
 
-  $("userSearch").addEventListener("input",()=>{
-    if(searchTimer)clearTimeout(searchTimer);
-    searchTimer=setTimeout(()=>loadPeople(),180);
+  $("userSearch").addEventListener("input",() => {
+    if (searchTimer) clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => loadPeople(),180);
   });
 
   function isViewingConversation(userId) {
-    const desktopLayout = window.matchMedia("(min-width: 681px)").matches;
+    const desktopLayout = window.matchMedia("(min-width:681px)").matches;
 
     return Boolean(
       selectedUser?.id === userId &&
@@ -823,21 +1406,30 @@ messagesChannel = db
   async function markConversationRead(senderId) {
     if (!currentUser || !senderId) return;
 
-    const { error } = await db.rpc("mark_hds_conversation_read", {
-      p_sender_id: senderId
+    const {error} = await db.rpc("mark_hds_conversation_read",{
+      p_sender_id:senderId
     });
 
     if (error) {
-      console.error("Could not mark HDS conversation as read:", error);
+      console.error("Could not mark HDS conversation as read:",error);
       return;
     }
 
     await loadUnreadCounts();
   }
 
-  async function selectPerson(person){
-    if(!person||person.id===currentUser.id)return;
-    selectedUser=person; app.classList.add("chat-open");
+  async function selectPerson(person) {
+    if (!person || person.id === currentUser.id) return;
+
+    selectedUser = person;
+    selectedServer = null;
+    selectedChannel = null;
+
+    app.classList.remove("server-mode");
+    app.classList.add("chat-open");
+
+    $("homeButton").classList.add("active");
+    renderServerRail();
 
     $("chatName").innerHTML =
       `${escapeHtml(person.username)}${
@@ -846,35 +1438,552 @@ messagesChannel = db
           : ""
       }`;
 
-    setAvatar($("chatAvatar"), person.avatar, person.username);
+    setAvatar($("chatAvatar"),person.avatar,person.username);
 
     $("chatSub").textContent = "Direct message";
 
-    $("chatEmpty").classList.add("hidden");$("messages").classList.remove("hidden");$("composer").classList.remove("hidden");
+    $("chatEmpty").classList.add("hidden");
+    $("messages").classList.remove("hidden");
+    $("composer").classList.remove("hidden");
+
     await loadPeople(true);
     await loadMessages();
     await markConversationRead(person.id);
+
     $("messageInput").focus();
   }
 
-  $("backButton").addEventListener("click",()=>app.classList.remove("chat-open"));
+  $("backButton").addEventListener("click",() => {
+    app.classList.remove("chat-open");
+  });
+
+  /* Server system */
+
+  function renderServerRail() {
+    const rail = $("serverRailList");
+
+    rail.innerHTML = serverList.map(server => {
+      const active = selectedServer?.id === server.id;
+
+      return `
+        <button type="button"
+          class="server-rail-icon ${active ? "active" : ""}"
+          data-server-id="${escapeHtml(server.id)}"
+          title="${escapeHtml(server.name)}"
+          aria-label="${escapeHtml(server.name)}">
+          ${server.icon_url
+            ? `<img src="${escapeHtml(server.icon_url)}" alt="">`
+            : escapeHtml(initials(server.name))}
+        </button>
+      `;
+    }).join("");
+
+    rail.querySelectorAll("[data-server-id]").forEach(button => {
+      button.addEventListener("click",() => {
+        const server = serverList.find(
+          item => item.id === button.dataset.serverId
+        );
+        if (server) selectServer(server);
+      });
+    });
+
+    $("homeButton").classList.toggle("active",!selectedServer);
+  }
+
+  async function loadServers() {
+    if (!currentUser) return;
+
+    const {data:members,error:memberError} = await db
+      .from("server_members")
+      .select("server_id,role")
+      .eq("user_id",currentUser.id);
+
+    if (memberError) {
+      console.error("Server memberships could not be loaded:",memberError);
+      $("serverRailList").innerHTML = "";
+      return;
+    }
+
+    const ids = (members || []).map(member => member.server_id);
+
+    if (!ids.length) {
+      serverList = [];
+      renderServerRail();
+      return;
+    }
+
+    const {data:servers,error:serverError} = await db
+      .from("servers")
+      .select("id,name,description,icon_url,owner_id")
+      .in("id",ids)
+      .order("created_at",{ascending:true});
+
+    if (serverError) {
+      console.error("Servers could not be loaded:",serverError);
+      return;
+    }
+
+    serverList = servers || [];
+    renderServerRail();
+
+    if (selectedServer) {
+      const stillExists = serverList.find(s => s.id === selectedServer.id);
+
+      if (!stillExists) {
+        selectedServer = null;
+        selectedChannel = null;
+        app.classList.remove("server-mode","chat-open");
+      } else {
+        selectedServer = stillExists;
+      }
+    }
+  }
+
+  async function selectServer(server) {
+    if (!server) return;
+
+    selectedServer = server;
+    selectedUser = null;
+    selectedChannel = null;
+
+    app.classList.add("server-mode");
+    app.classList.remove("chat-open");
+
+    $("homeButton").classList.remove("active");
+
+    renderServerRail();
+
+    $("serverSideName").textContent = server.name;
+    $("serverMemberInfo").textContent =
+      server.owner_id === currentUser.id ? "You own this server" : "Server member";
+
+    $("chatAvatar").textContent = initials(server.name);
+    $("chatName").textContent = server.name;
+    $("chatSub").textContent = server.description || "Server channels";
+
+    $("chatEmpty").classList.remove("hidden");
+    $("chatEmpty").querySelector("h2").textContent = "Welcome to " + server.name;
+    $("chatEmpty").querySelector("p").textContent =
+      "Choose a channel to start chatting.";
+
+    $("messages").classList.add("hidden");
+    $("composer").classList.add("hidden");
+
+    stopServerRealtime();
+    await loadChannels(server.id);
+  }
+
+  async function loadChannels(serverId) {
+    if (!currentUser || !serverId) return;
+
+    const {data,error} = await db
+      .from("server_channels")
+      .select("id,server_id,name,created_by,created_at")
+      .eq("server_id",serverId)
+      .order("created_at",{ascending:true});
+
+    if (error) {
+      console.error("Channels could not be loaded:",error);
+      $("channelList").innerHTML =
+        `<div class="muted small" style="padding:10px">${escapeHtml(error.message)}</div>`;
+      return;
+    }
+
+    if (selectedServer?.id !== serverId) return;
+
+    channelList = data || [];
+    renderChannels();
+
+    if (channelList.length && !selectedChannel) {
+      await selectChannel(channelList[0]);
+    }
+  }
+
+  function renderChannels() {
+    const list = $("channelList");
+
+    if (!channelList.length) {
+      list.innerHTML =
+        '<div class="muted small" style="padding:10px">No channels yet.</div>';
+      return;
+    }
+
+    list.innerHTML = channelList.map(channel => `
+      <button type="button"
+        class="channel-button ${selectedChannel?.id === channel.id ? "active" : ""}"
+        data-channel-id="${escapeHtml(channel.id)}">
+        <span class="channel-hash">#</span>
+        <span>${escapeHtml(channel.name)}</span>
+      </button>
+    `).join("");
+
+    list.querySelectorAll("[data-channel-id]").forEach(button => {
+      button.addEventListener("click",() => {
+        const channel = channelList.find(
+          item => item.id === button.dataset.channelId
+        );
+        if (channel) selectChannel(channel);
+      });
+    });
+  }
+
+  async function selectChannel(channel) {
+    if (!channel || !selectedServer) return;
+
+    selectedChannel = channel;
+
+    renderChannels();
+
+    $("chatAvatar").textContent = "#";
+    $("chatName").textContent = channel.name;
+    $("chatSub").textContent = selectedServer.name;
+
+    $("chatEmpty").classList.add("hidden");
+    $("messages").classList.remove("hidden");
+    $("composer").classList.remove("hidden");
+
+    $("messageInput").placeholder = "Message #" + channel.name;
+    app.classList.add("chat-open");
+
+    await loadServerMessages();
+
+    stopServerRealtime();
+
+    const channelId = channel.id;
+    const serverId = selectedServer.id;
+
+    serverMessagesChannel = db
+      .channel("hds-server-" + channelId)
+      .on("postgres_changes",{
+        event:"*",
+        schema:"public",
+        table:"server_messages",
+        filter:"channel_id=eq." + channelId
+      },async () => {
+        if (
+          selectedChannel?.id === channelId &&
+          selectedServer?.id === serverId
+        ) {
+          await loadServerMessages(true);
+        }
+      })
+      .subscribe(status => {
+        console.log("HDS server realtime status:",status);
+      });
+  }
+
+  async function loadServerMessages(quiet=false) {
+    if (!currentUser || !selectedServer || !selectedChannel) return;
+
+    const channelId = selectedChannel.id;
+    const serverId = selectedServer.id;
+
+    const {data,error} = await db
+      .from("server_messages")
+      .select("id,server_id,channel_id,sender_id,content,created_at")
+      .eq("server_id",serverId)
+      .eq("channel_id",channelId)
+      .order("created_at",{ascending:true})
+      .limit(200);
+
+    if (error) {
+      console.error("Server messages could not be loaded:",error);
+      if (!quiet) {
+        $("messages").innerHTML =
+          `<div class="muted small">Couldn't load messages: ${escapeHtml(error.message)}</div>`;
+      }
+      return;
+    }
+
+    if (
+      selectedChannel?.id !== channelId ||
+      selectedServer?.id !== serverId
+    ) return;
+
+    const messages = data || [];
+    const senderIds = [...new Set(messages.map(m => m.sender_id))];
+
+    let profiles = {};
+
+    if (senderIds.length) {
+      const {data:users,error:userError} = await db
+        .from("profiles")
+        .select("id,username,verified")
+        .in("id",senderIds);
+
+      if (!userError) {
+        for (const user of users || []) {
+          profiles[user.id] = user;
+        }
+      }
+    }
+
+    if (
+      selectedChannel?.id !== channelId ||
+      selectedServer?.id !== serverId
+    ) return;
+
+    const box = $("messages");
+    const wasNearBottom =
+      box.scrollHeight - box.scrollTop - box.clientHeight < 100;
+
+    const existingIds = new Set(
+      [...box.querySelectorAll("[data-server-message-id]")]
+        .map(row => row.dataset.serverMessageId)
+    );
+
+    const currentIds = new Set(messages.map(m => String(m.id)));
+
+    box.querySelectorAll("[data-server-message-id]").forEach(row => {
+      if (!currentIds.has(row.dataset.serverMessageId)) row.remove();
+    });
+
+    for (const message of messages) {
+      const id = String(message.id);
+
+      if (existingIds.has(id)) continue;
+
+      const row = document.createElement("div");
+      row.className = "msg-row";
+      row.dataset.serverMessageId = id;
+
+      const mine = message.sender_id === currentUser.id;
+      if (mine) row.classList.add("mine");
+
+      const sender = profiles[message.sender_id];
+      const username = sender?.username || "Unknown user";
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+
+      const senderLabel = document.createElement("div");
+      senderLabel.className = "small";
+      senderLabel.style.fontWeight = "800";
+      senderLabel.style.marginBottom = "5px";
+      senderLabel.textContent = mine ? "You" : username;
+
+      const text = document.createElement("span");
+      text.className = "bubble-text";
+      text.textContent = message.content;
+
+      bubble.append(senderLabel,text);
+
+      const time = document.createElement("div");
+      time.className = "msg-time";
+      time.textContent = prettyTime(message.created_at);
+
+      row.append(bubble,time);
+      box.appendChild(row);
+    }
+
+    if (!messages.length) {
+      if (!box.querySelector(".day-note")) {
+        box.innerHTML =
+          '<div class="day-note">This is the beginning of this channel. Say hello 👋</div>';
+      }
+    } else {
+      box.querySelector(".day-note")?.remove();
+    }
+
+    if (!quiet || wasNearBottom) {
+      box.scrollTop = box.scrollHeight;
+    }
+  }
+
+  $("createServerButton").addEventListener("click",() => {
+    $("createServerError").textContent = "";
+    $("newServerName").value = "";
+    $("newServerDescription").value = "";
+    $("createServerModal").classList.remove("hidden");
+    $("newServerName").focus();
+  });
+
+  $("cancelCreateServer").addEventListener("click",() => {
+    $("createServerModal").classList.add("hidden");
+  });
+
+  $("createServerForm").addEventListener("submit",async event => {
+    event.preventDefault();
+
+    if (!currentUser) return;
+
+    const name = $("newServerName").value.trim();
+    const description = $("newServerDescription").value.trim();
+    const button = $("confirmCreateServer");
+
+    if (!name || name.length > 50) {
+      $("createServerError").textContent = "Enter a server name between 1 and 50 characters.";
+      return;
+    }
+
+    button.disabled = true;
+    $("createServerError").textContent = "Creating server...";
+
+    try {
+      const {data:server,error} = await db
+        .from("servers")
+        .insert({
+          name,
+          description:description || null,
+          owner_id:currentUser.id
+        })
+        .select("id,name,description,icon_url,owner_id")
+        .single();
+
+      if (error) throw error;
+
+      // The database owner trigger should add the creator
+      // to server_members automatically.
+      const {error:channelError} = await db
+        .from("server_channels")
+        .insert({
+          server_id:server.id,
+          name:"general",
+          created_by:currentUser.id
+        });
+
+      if (channelError) {
+        console.error("Default channel creation failed:",channelError);
+        throw new Error(
+          "The server was created, but its general channel could not be created: " +
+          channelError.message
+        );
+      }
+
+      $("createServerModal").classList.add("hidden");
+
+      await loadServers();
+
+      const createdServer = serverList.find(s => s.id === server.id) || server;
+      await selectServer(createdServer);
+    } catch (error) {
+      console.error("Server creation failed:",error);
+      $("createServerError").textContent =
+        error.message || "Couldn't create the server.";
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  $("createChannelButton").addEventListener("click",() => {
+    if (!selectedServer) return;
+
+    $("createChannelError").textContent = "";
+    $("newChannelName").value = "";
+    $("createChannelModal").classList.remove("hidden");
+    $("newChannelName").focus();
+  });
+
+  $("cancelCreateChannel").addEventListener("click",() => {
+    $("createChannelModal").classList.add("hidden");
+  });
+
+  $("createChannelForm").addEventListener("submit",async event => {
+    event.preventDefault();
+
+    if (!currentUser || !selectedServer) return;
+
+    const name = $("newChannelName").value
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9-_]/g,"-")
+      .replace(/-+/g,"-")
+      .replace(/^-|-$/g,"");
+
+    const button = $("confirmCreateChannel");
+
+    if (!name) {
+      $("createChannelError").textContent =
+        "Enter a channel name using letters, numbers, hyphens, or underscores.";
+      return;
+    }
+
+    button.disabled = true;
+    $("createChannelError").textContent = "Creating channel...";
+
+    try {
+      const {data:channel,error} = await db
+        .from("server_channels")
+        .insert({
+          server_id:selectedServer.id,
+          name,
+          created_by:currentUser.id
+        })
+        .select("id,server_id,name,created_by,created_at")
+        .single();
+
+      if (error) throw error;
+
+      $("createChannelModal").classList.add("hidden");
+
+      await loadChannels(selectedServer.id);
+
+      if (channel) await selectChannel(channel);
+    } catch (error) {
+      console.error("Channel creation failed:",error);
+      $("createChannelError").textContent =
+        error.message || "Couldn't create the channel.";
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  $("homeButton").addEventListener("click",() => {
+    selectedServer = null;
+    selectedChannel = null;
+    selectedUser = null;
+
+    stopServerRealtime();
+
+    app.classList.remove("server-mode","chat-open");
+    $("homeButton").classList.add("active");
+
+    $("chatEmpty").classList.remove("hidden");
+    $("messages").classList.add("hidden");
+    $("composer").classList.add("hidden");
+
+    $("chatName").textContent = "Choose someone";
+    $("chatSub").textContent = "Your DMs will appear here";
+    $("chatAvatar").textContent = "H";
+
+    renderServerRail();
+  });
+
+  $("serverRefreshButton").addEventListener("click",async () => {
+    if (selectedServer) {
+      await loadChannels(selectedServer.id);
+    }
+    await loadServers();
+  });
+
+  /* Bubble appearance settings */
 
   const DEFAULT_BUBBLE_SETTINGS = {
-    incoming_color: "#292938",
-    outgoing_color: "#8b5cf6",
-    incoming_text_color: "#f4f4fb",
-    outgoing_text_color: "#f4f4fb",
-    incoming_border_path: null,
-    outgoing_border_path: null
+    incoming_color:"#292938",
+    outgoing_color:"#8b5cf6",
+    incoming_text_color:"#f4f4fb",
+    outgoing_text_color:"#f4f4fb",
+    incoming_border_path:null,
+    outgoing_border_path:null
   };
 
-  let bubbleSettings = { ...DEFAULT_BUBBLE_SETTINGS };
+  let bubbleSettings = {...DEFAULT_BUBBLE_SETTINGS};
 
   function applyBubbleSettings() {
     const root = document.documentElement;
 
     root.style.setProperty(
       "--hds-incoming-color",
+      bubbleSettings.incoming_color
+    );
+
+    root.style.setProperty(
+      "--hds-outgoing-color",
+      bubbleSettings.outgoing_color
+    );
+
+    root.style.setProperty(
+      "--hds-message-color",
       bubbleSettings.incoming_color
     );
 
@@ -895,7 +2004,7 @@ messagesChannel = db
       : "none";
 
     root.style.setProperty(
-      "--hds-incoming-border",
+      "--hds-message-border",
       incomingUrl === "none" ? "none" : `url("${incomingUrl}")`
     );
 
@@ -905,35 +2014,30 @@ messagesChannel = db
     );
   }
 
-  function applyBubbleTextColors(incoming, outgoing) {
+  function applyBubbleTextColors(incoming,outgoing) {
     const incomingColor = incoming || "#f4f4fb";
     const outgoingColor = outgoing || "#f4f4fb";
 
     document.documentElement.style.setProperty(
-      "--hds-incoming-text-color", incomingColor
+      "--hds-message-text-color",incomingColor
     );
 
     document.documentElement.style.setProperty(
-      "--hds-outgoing-text-color", outgoingColor
+      "--hds-outgoing-text-color",outgoingColor
     );
 
-    if ($("incomingTextColor")) {
-      $("incomingTextColor").value = incomingColor;
-    }
-
-    if ($("outgoingTextColor")) {
-      $("outgoingTextColor").value = outgoingColor;
-    }
+    if ($("incomingTextColor")) $("incomingTextColor").value = incomingColor;
+    if ($("outgoingTextColor")) $("outgoingTextColor").value = outgoingColor;
   }
 
-  $("incomingTextColor").addEventListener("input", () => {
+  $("incomingTextColor").addEventListener("input",() => {
     applyBubbleTextColors(
       $("incomingTextColor").value,
       $("outgoingTextColor").value
     );
   });
 
-  $("outgoingTextColor").addEventListener("input", () => {
+  $("outgoingTextColor").addEventListener("input",() => {
     applyBubbleTextColors(
       $("incomingTextColor").value,
       $("outgoingTextColor").value
@@ -956,10 +2060,10 @@ messagesChannel = db
   }
 
   async function loadBubbleSettings() {
-    const { data, error } = await db
+    const {data,error} = await db
       .from("chat_bubble_settings")
       .select("user_id,incoming_color,outgoing_color,incoming_border_path,outgoing_border_path,incoming_text_color,outgoing_text_color")
-      .eq("user_id", currentUser.id)
+      .eq("user_id",currentUser.id)
       .maybeSingle();
 
     if (error) throw error;
@@ -967,23 +2071,21 @@ messagesChannel = db
     bubbleSettings = {
       ...DEFAULT_BUBBLE_SETTINGS,
       ...(data || {}),
-      incoming_text_color: data?.incoming_text_color || "#f4f4fb",
-      outgoing_text_color: data?.outgoing_text_color || "#f4f4fb"
+      incoming_text_color:data?.incoming_text_color || "#f4f4fb",
+      outgoing_text_color:data?.outgoing_text_color || "#f4f4fb"
     };
 
     applyBubbleSettings();
 
-    if (typeof applyBubbleTextColors === "function") {
-      applyBubbleTextColors(
-        bubbleSettings.incoming_text_color,
-        bubbleSettings.outgoing_text_color
-      );
-    }
+    applyBubbleTextColors(
+      bubbleSettings.incoming_text_color,
+      bubbleSettings.outgoing_text_color
+    );
 
     showBubbleSettingsInForm();
   }
 
-  async function uploadBubbleBorder(file, direction) {
+  async function uploadBubbleBorder(file,direction) {
     if (!file || file.type !== "image/png") {
       throw new Error("Choose a PNG image for the message border.");
     }
@@ -992,26 +2094,23 @@ messagesChannel = db
       throw new Error("The PNG border must be 5 MB or smaller.");
     }
 
-    if (!currentUser) {
-      throw new Error("Please sign in again.");
-    }
+    if (!currentUser) throw new Error("Please sign in again.");
 
     const path =
       `${currentUser.id}/${direction}-${crypto.randomUUID()}.png`;
 
-    const { error } = await db.storage
+    const {error} = await db.storage
       .from("bubble-borders")
-      .upload(path, file, {
-        contentType: "image/png",
-        upsert: false
+      .upload(path,file,{
+        contentType:"image/png",
+        upsert:false
       });
 
     if (error) throw error;
-
     return path;
   }
 
-  $("saveBubbleSettings").addEventListener("click", async () => {
+  $("saveBubbleSettings").addEventListener("click",async () => {
     if (!currentUser) return;
 
     const button = $("saveBubbleSettings");
@@ -1024,44 +2123,49 @@ messagesChannel = db
       const incomingFile = $("incomingBubbleFile").files?.[0];
       const outgoingFile = $("outgoingBubbleFile").files?.[0];
 
-      const incomingColor = $("incomingBubbleColor").value;
-      const outgoingColor = $("outgoingBubbleColor").value;
-
       const nextSettings = {
-        user_id: currentUser.id,
-        incoming_color: incomingColor,
-        outgoing_color: outgoingColor,
-        incoming_text_color: $("incomingTextColor").value,
-        outgoing_text_color: $("outgoingTextColor").value,
-        incoming_border_path: bubbleSettings.incoming_border_path,
-        outgoing_border_path: bubbleSettings.outgoing_border_path,
-        updated_at: new Date().toISOString()
+        user_id:currentUser.id,
+        incoming_color:$("incomingBubbleColor").value,
+        outgoing_color:$("outgoingBubbleColor").value,
+        incoming_text_color:$("incomingTextColor").value,
+        outgoing_text_color:$("outgoingTextColor").value,
+        incoming_border_path:bubbleSettings.incoming_border_path,
+        outgoing_border_path:bubbleSettings.outgoing_border_path,
+        updated_at:new Date().toISOString()
       };
 
       if (incomingFile) {
         nextSettings.incoming_border_path =
-          await uploadBubbleBorder(incomingFile, "incoming");
+          await uploadBubbleBorder(incomingFile,"incoming");
       }
 
       if (outgoingFile) {
         nextSettings.outgoing_border_path =
-          await uploadBubbleBorder(outgoingFile, "outgoing");
+          await uploadBubbleBorder(outgoingFile,"outgoing");
       }
 
-      const { error } = await db
+      const {error} = await db
         .from("chat_bubble_settings")
-        .upsert(nextSettings, { onConflict: "user_id" });
+        .upsert(nextSettings,{onConflict:"user_id"});
 
       if (error) throw error;
 
       bubbleSettings = {
-        incoming_color: nextSettings.incoming_color,
-        outgoing_color: nextSettings.outgoing_color,
-        incoming_border_path: nextSettings.incoming_border_path,
-        outgoing_border_path: nextSettings.outgoing_border_path
+        incoming_color:nextSettings.incoming_color,
+        outgoing_color:nextSettings.outgoing_color,
+        incoming_border_path:nextSettings.incoming_border_path,
+        outgoing_border_path:nextSettings.outgoing_border_path
       };
 
+      bubbleSettings.incoming_text_color = nextSettings.incoming_text_color;
+      bubbleSettings.outgoing_text_color = nextSettings.outgoing_text_color;
+
       applyBubbleSettings();
+      applyBubbleTextColors(
+        nextSettings.incoming_text_color,
+        nextSettings.outgoing_text_color
+      );
+
       showBubbleSettingsInForm();
 
       $("incomingBubbleFile").value = "";
@@ -1069,14 +2173,14 @@ messagesChannel = db
 
       status.textContent = "Bubble settings saved!";
     } catch (error) {
-      console.error("Saving bubble settings failed:", error);
+      console.error("Saving bubble settings failed:",error);
       status.textContent = error.message || "Couldn't save bubble settings.";
     } finally {
       button.disabled = false;
     }
   });
 
-  $("resetBubbleSettings").addEventListener("click", async () => {
+  $("resetBubbleSettings").addEventListener("click",async () => {
     if (!currentUser) return;
 
     const button = $("resetBubbleSettings");
@@ -1086,41 +2190,48 @@ messagesChannel = db
     status.textContent = "Resetting...";
 
     try {
-      const { error } = await db
+      const {error} = await db
         .from("chat_bubble_settings")
         .upsert({
-          user_id: currentUser.id,
+          user_id:currentUser.id,
           ...DEFAULT_BUBBLE_SETTINGS,
-          updated_at: new Date().toISOString()
-        }, { onConflict: "user_id" });
+          updated_at:new Date().toISOString()
+        },{onConflict:"user_id"});
 
       if (error) throw error;
 
-      bubbleSettings = { ...DEFAULT_BUBBLE_SETTINGS };
+      bubbleSettings = {...DEFAULT_BUBBLE_SETTINGS};
 
       applyBubbleSettings();
+      applyBubbleTextColors(
+        DEFAULT_BUBBLE_SETTINGS.incoming_text_color,
+        DEFAULT_BUBBLE_SETTINGS.outgoing_text_color
+      );
+
       showBubbleSettingsInForm();
 
       $("incomingBubbleFile").value = "";
       $("outgoingBubbleFile").value = "";
 
-      status.textContent = "Restored default bubble settings.";
+      status.textContent = "Restored default settings.";
     } catch (error) {
-      console.error("Resetting bubble settings failed:", error);
+      console.error("Resetting bubble settings failed:",error);
       status.textContent = error.message || "Couldn't reset settings.";
     } finally {
       button.disabled = false;
     }
   });
 
+  /* DM notification checks */
+
   async function checkBackgroundDMs() {
     if (!currentUser) return;
 
-    const { data, error } = await db
+    const {data,error} = await db
       .from("messages")
-      .select("id, sender_id, receiver_id")
-      .eq("receiver_id", currentUser.id)
-      .order("created_at", { ascending: false })
+      .select("id,sender_id,receiver_id")
+      .eq("receiver_id",currentUser.id)
+      .order("created_at",{ascending:false})
       .limit(100);
 
     if (error || !data) return;
@@ -1144,20 +2255,20 @@ messagesChannel = db
     }
   }
 
-  // Updated message loader: existing message and image elements are not
-  // recreated during polling, preventing the images from flickering.
-  async function loadMessages(quiet = false) {
+  /* DM message loading */
+
+  async function loadMessages(quiet=false) {
     if (!currentUser || !selectedUser) return;
 
     const other = selectedUser.id;
 
-    const { data, error } = await db
+    const {data,error} = await db
       .from("messages")
       .select("id,sender_id,receiver_id,content,created_at")
       .or(
         `and(sender_id.eq.${currentUser.id},receiver_id.eq.${other}),and(sender_id.eq.${other},receiver_id.eq.${currentUser.id})`
       )
-      .order("created_at", { ascending: true })
+      .order("created_at",{ascending:true})
       .limit(200);
 
     if (error) {
@@ -1177,16 +2288,13 @@ messagesChannel = db
       box.scrollHeight - box.scrollTop - box.clientHeight < 100;
 
     const messageIds = new Set(messages.map(m => String(m.id)));
+
     let addedMessage = false;
 
-    // Remove deleted messages without rebuilding existing images.
     box.querySelectorAll("[data-message-id]").forEach(row => {
-      if (!messageIds.has(row.dataset.messageId)) {
-        row.remove();
-      }
+      if (!messageIds.has(row.dataset.messageId)) row.remove();
     });
 
-    // Find image attachments that need a URL.
     const neededImageIds = [
       ...new Set(
         messages
@@ -1201,32 +2309,30 @@ messagesChannel = db
     );
 
     if (missingIds.length) {
-      const { data: attachments, error: attachmentError } = await db
+      const {data:attachments,error:attachmentError} = await db
         .from("file_attachments")
         .select("id,storage_path,file_name")
-        .in("id", missingIds);
+        .in("id",missingIds);
 
       if (!attachmentError) {
         for (const attachment of attachments || []) {
-          const { data: signedData, error: signedError } =
-            await db.storage
-              .from("hds-attachments")
-              .createSignedUrl(attachment.storage_path, 3600);
+          const {data:signedData,error:signedError} = await db.storage
+            .from("hds-attachments")
+            .createSignedUrl(attachment.storage_path,3600);
 
           if (!signedError && signedData?.signedUrl) {
-            hdsImageUrlCache.set(attachment.id, {
-              url: signedData.signedUrl,
-              name: attachment.file_name,
-              expiresAt: Date.now() + 55 * 60 * 1000
+            hdsImageUrlCache.set(attachment.id,{
+              url:signedData.signedUrl,
+              name:attachment.file_name,
+              expiresAt:Date.now() + 55 * 60 * 1000
             });
           }
         }
       } else {
-        console.error("Image attachment lookup failed:", attachmentError);
+        console.error("Image attachment lookup failed:",attachmentError);
       }
     }
 
-    // Create new rows only. Existing image elements remain in place.
     for (const message of messages) {
       const id = String(message.id);
 
@@ -1257,9 +2363,7 @@ messagesChannel = db
         const time = document.createElement("div");
         time.className = "msg-time";
         time.textContent =
-          `${message.sender_id === currentUser.id
-            ? "You"
-            : selectedUser.username} · ${prettyTime(message.created_at)}`;
+          `${message.sender_id === currentUser.id ? "You" : selectedUser.username} · ${prettyTime(message.created_at)}`;
 
         row.appendChild(bubble);
         row.appendChild(time);
@@ -1271,7 +2375,6 @@ messagesChannel = db
       const bubble = row.querySelector(".bubble");
 
       if (imageId) {
-        // Keep a successfully rendered image untouched.
         if (!bubble.querySelector("img.hds-chat-image")) {
           if (attachment) {
             const image = document.createElement("img");
@@ -1279,7 +2382,6 @@ messagesChannel = db
             image.src = attachment.url;
             image.alt = attachment.name || "Image";
             image.loading = "lazy";
-
             bubble.replaceChildren(image);
           } else if (!bubble.textContent) {
             const placeholder = document.createElement("span");
@@ -1296,7 +2398,6 @@ messagesChannel = db
       }
     }
 
-    // Replace a loading placeholder if its attachment URL has now loaded.
     for (const message of messages) {
       const imageId = message.content.match(
         /^hds-image:([0-9a-f-]{36})$/i
@@ -1323,7 +2424,6 @@ messagesChannel = db
         image.src = attachment.url;
         image.alt = attachment.name || "Image";
         image.loading = "lazy";
-
         bubble.replaceChildren(image);
       }
     }
@@ -1338,46 +2438,87 @@ messagesChannel = db
     if (addedMessage && (!quiet || wasNearBottom)) {
       box.scrollTop = box.scrollHeight;
     }
-
-    lastMessagesRenderedAt = Date.now();
-    lastRenderedImagesFailed = false;
   }
 
-  $("composer").addEventListener("submit", async event => {
+  /* Shared message composer */
+
+  $("composer").addEventListener("submit",async event => {
     event.preventDefault();
-    const input=$("messageInput"), content=input.value.trim();
-    if(!content||!selectedUser||!currentUser)return;
-    const button=$("composer").querySelector("button");button.disabled=true;
-    try{
-      const {error}=await db.from("messages").insert({sender_id:currentUser.id,receiver_id:selectedUser.id,content});
-      if(error)throw error;
-      input.value="";await loadMessages();
-    }catch(error){alert("Message couldn't be sent: "+(error.message||"Please try again."));}
-    finally{button.disabled=false;input.focus();}
+
+    const input = $("messageInput");
+    const content = input.value.trim();
+
+    if (!content || !currentUser) return;
+
+    const button = $("composer").querySelector("button");
+    button.disabled = true;
+
+    try {
+      if (selectedServer && selectedChannel) {
+        const {error} = await db
+          .from("server_messages")
+          .insert({
+            server_id:selectedServer.id,
+            channel_id:selectedChannel.id,
+            sender_id:currentUser.id,
+            content
+          });
+
+        if (error) throw error;
+
+        input.value = "";
+        await loadServerMessages();
+      } else if (selectedUser) {
+        const {error} = await db
+          .from("messages")
+          .insert({
+            sender_id:currentUser.id,
+            receiver_id:selectedUser.id,
+            content
+          });
+
+        if (error) throw error;
+
+        input.value = "";
+        await loadMessages();
+      }
+    } catch (error) {
+      alert("Message couldn't be sent: " + (error.message || "Please try again."));
+    } finally {
+      button.disabled = false;
+      input.focus();
+    }
   });
 
-  $("signOut").addEventListener("click", async () => {
+  /* Sign out and settings */
+
+  $("signOut").addEventListener("click",async () => {
     await db.auth.signOut();
+
     currentUser = null;
     myProfile = null;
     selectedUser = null;
+    selectedServer = null;
+    selectedChannel = null;
+
+    stopRefresh();
     showAuth();
     setAuthMode(false);
   });
 
-  $("openSettings").addEventListener("click", () => {
+  $("openSettings").addEventListener("click",() => {
     $("settingsPanel").classList.toggle("hidden");
   });
 
-  $("closeSettings").addEventListener("click", () => {
+  $("closeSettings").addEventListener("click",() => {
     $("settingsPanel").classList.add("hidden");
   });
 
-  $("changeAvatar").addEventListener("click", () => {
+  $("changeAvatar").addEventListener("click",() => {
     $("avatarFile").click();
   });
 
-  $("avatarFile").addEventListener("change", async event => {
+  $("avatarFile").addEventListener("change",async event => {
     const file = event.target.files?.[0];
     if (!file) return;
 
@@ -1385,7 +2526,7 @@ messagesChannel = db
     const button = $("changeAvatar");
 
     try {
-      if (!["image/png", "image/jpeg"].includes(file.type)) {
+      if (!["image/png","image/jpeg"].includes(file.type)) {
         throw new Error("Choose a PNG or JPEG image.");
       }
 
@@ -1403,44 +2544,41 @@ messagesChannel = db
       const extension = file.type === "image/png" ? "png" : "jpg";
       const path = `${currentUser.id}/${crypto.randomUUID()}.${extension}`;
 
-      const { error: uploadError } = await db.storage
+      const {error:uploadError} = await db.storage
         .from("avatars")
-        .upload(path, file, {
-          contentType: file.type,
-          upsert: false
+        .upload(path,file,{
+          contentType:file.type,
+          upsert:false
         });
 
       if (uploadError) throw uploadError;
 
-      const { data: urlData } = db.storage
+      const {data:urlData} = db.storage
         .from("avatars")
         .getPublicUrl(path);
 
-      const { error: saveError } = await db.rpc("set_my_avatar", {
-        p_avatar_url: urlData.publicUrl
+      const {error:saveError} = await db.rpc("set_my_avatar",{
+        p_avatar_url:urlData.publicUrl
       });
 
       if (saveError) throw saveError;
 
-      const { data: profile, error: profileError } = await db
+      const {data:profile,error:profileError} = await db
         .from("profiles")
         .select("id,username,verified,avatar")
-        .eq("id", currentUser.id)
+        .eq("id",currentUser.id)
         .single();
 
       if (profileError) throw profileError;
 
       myProfile = profile;
-
-      setAvatar($("myAvatar"), profile.avatar, profile.username);
+      setAvatar($("myAvatar"),profile.avatar,profile.username);
 
       status.textContent = "Profile picture updated!";
 
-      if (typeof loadPeople === "function") {
-        await loadPeople(true);
-      }
+      await loadPeople(true);
     } catch (error) {
-      console.error("Avatar upload failed:", error);
+      console.error("Avatar upload failed:",error);
       status.textContent = error.message || "Upload failed.";
     } finally {
       button.disabled = false;
@@ -1448,7 +2586,10 @@ messagesChannel = db
     }
   });
 
+  /* Image pasting in DMs */
+
   const HDS_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+
   const HDS_IMAGE_TYPES = new Set([
     "image/png",
     "image/jpeg",
@@ -1456,11 +2597,11 @@ messagesChannel = db
     "image/gif"
   ]);
 
-  $("messageInput").addEventListener("paste", async event => {
+  $("messageInput").addEventListener("paste",async event => {
     const items = Array.from(event.clipboardData?.items || []);
+
     const imageItem = items.find(item =>
-      item.kind === "file" &&
-      HDS_IMAGE_TYPES.has(item.type)
+      item.kind === "file" && HDS_IMAGE_TYPES.has(item.type)
     );
 
     if (!imageItem) return;
@@ -1473,8 +2614,15 @@ messagesChannel = db
     const input = $("messageInput");
     const sendButton = $("composer").querySelector("button");
 
-    if (!currentUser || !selectedUser) {
-      alert("Open a conversation first.");
+    if (!currentUser || (!selectedUser && !(selectedServer && selectedChannel))) {
+      alert("Open a conversation or server channel first.");
+      return;
+    }
+
+    // Image attachments currently use the existing DM attachment system.
+    // Server image uploads are not enabled in this version.
+    if (selectedServer) {
+      alert("Image attachments in server channels are not enabled yet. You can still send text messages.");
       return;
     }
 
@@ -1485,11 +2633,12 @@ messagesChannel = db
 
     const receiverId = selectedUser.id;
     const senderId = currentUser.id;
+
     const extension = {
-      "image/png": "png",
-      "image/jpeg": "jpg",
-      "image/webp": "webp",
-      "image/gif": "gif"
+      "image/png":"png",
+      "image/jpeg":"jpg",
+      "image/webp":"webp",
+      "image/gif":"gif"
     }[file.type];
 
     const fileName = `pasted-${crypto.randomUUID()}.${extension}`;
@@ -1502,37 +2651,37 @@ messagesChannel = db
     let uploaded = false;
 
     try {
-      const { error: uploadError } = await db.storage
+      const {error:uploadError} = await db.storage
         .from("hds-attachments")
-        .upload(storagePath, file, {
-          contentType: file.type,
-          upsert: false
+        .upload(storagePath,file,{
+          contentType:file.type,
+          upsert:false
         });
 
       if (uploadError) throw uploadError;
       uploaded = true;
 
-      const { data: attachment, error: attachmentError } = await db
+      const {data:attachment,error:attachmentError} = await db
         .from("file_attachments")
         .insert({
-          sender_id: senderId,
-          receiver_id: receiverId,
-          storage_path: storagePath,
-          file_name: fileName,
-          mime_type: file.type,
-          size_bytes: file.size
+          sender_id:senderId,
+          receiver_id:receiverId,
+          storage_path:storagePath,
+          file_name:fileName,
+          mime_type:file.type,
+          size_bytes:file.size
         })
         .select("id")
         .single();
 
       if (attachmentError) throw attachmentError;
 
-      const { error: messageError } = await db
+      const {error:messageError} = await db
         .from("messages")
         .insert({
-          sender_id: senderId,
-          receiver_id: receiverId,
-          content: `hds-image:${attachment.id}`
+          sender_id:senderId,
+          receiver_id:receiverId,
+          content:`hds-image:${attachment.id}`
         });
 
       if (messageError) {
@@ -1548,7 +2697,7 @@ messagesChannel = db
         await loadMessages();
       }
     } catch (error) {
-      console.error("HDS image paste failed:", error);
+      console.error("HDS image paste failed:",error);
 
       if (uploaded) {
         console.warn(
@@ -1561,7 +2710,9 @@ messagesChannel = db
     } finally {
       input.disabled = false;
       sendButton.disabled = false;
-      input.placeholder = "Write a message…";
+      input.placeholder = selectedChannel
+        ? "Message #" + selectedChannel.name
+        : "Write a message…";
       input.focus();
     }
   });
