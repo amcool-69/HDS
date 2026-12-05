@@ -1763,10 +1763,9 @@ console.log("HDS AUTH DEBUG:", {
     const wasNearBottom =
       box.scrollHeight - box.scrollTop - box.clientHeight < 100;
 
-    const existingIds = new Set(
-      [...box.querySelectorAll("[data-server-message-id]")]
-        .map(row => row.dataset.serverMessageId)
-    );
+    box.querySelectorAll(
+  "[data-message-id], [data-server-message-id]"
+).forEach(message => message.remove());
 
     const currentIds = new Set(messages.map(m => String(m.id)));
 
