@@ -1195,29 +1195,31 @@ console.log("HDS AUTH DEBUG:", {
     }
   });
 
-  async function enterApp(user) {
-    const {data:profile,error} = await db
-      .from("profiles")
-      .select("id,username,verified,avatar")
-      .eq("id",user.id)
-      .maybeSingle();
+ async function enterApp(user) {
+  // Set the user before loading their profile.
+  currentUser = user;
 
-    if (error || !profile) {
-      currentUser = null;
-      myProfile = null;
-      console.error("Profile loading failed:",error);
-      showAuth();
-      setNotice(
-        error
-          ? "Couldn't load your profile. Check your Supabase profiles table and SELECT policy."
-          : "Your profile wasn't found. Check your Supabase profile creation setup.",
-        true
-      );
-      return;
-    }
+  const {data:profile,error} = await db
+    .from("profiles")
+    .select("id,username,verified,avatar")
+    .eq("id",user.id)
+    .maybeSingle();
 
-    currentUser = user;
-    myProfile = profile;
+  if (error || !profile) {
+    myProfile = null;
+    console.error("Profile loading failed:", error);
+
+    showAuth();
+    setNotice(
+      error
+        ? "Couldn't load your profile. Check your Supabase profiles table and SELECT policy."
+        : "Your profile wasn't found. Check your Supabase profile creation setup.",
+      true
+    );
+    return;
+  }
+
+  myProfile = profile;
 
     $("myName").textContent = profile.username;
     setAvatar($("myAvatar"),profile.avatar,profile.username);
