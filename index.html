@@ -367,29 +367,54 @@
     }
 
     .side-footer {
-      border-top: 1px solid var(--line);
-      padding: 13px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-shrink: 0;
-    }
+  border-top: 1px solid var(--line);
+  padding: 12px 10px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-shrink: 0;
+  background: #0b0b13;
+}
 
-    .me-text { min-width: 0; flex: 1; }
-    .me-name { font-size: 13px; font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .me-name-row { display: flex; align-items: center; min-width: 0; gap: 3px; }
-    .me-name-row .me-name { min-width: 0; flex: 0 1 auto; }
-    .me-name-row .verified-badge { flex: none; width: 16px; height: 16px; margin-left: 0; }
+.side-footer .avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
 
-    .signout {
-      background: #242033;
-      color: #d5c9ff;
-      border-radius: 9px;
-      padding: 8px 10px;
-      font-size: 12px;
-    }
+.me-text {
+  min-width: 0;
+  flex: 1;
+}
 
-    .settings-button { padding: 8px 10px; font-size: 17px; }
+.me-name {
+  font-size: 13px;
+  font-weight: 750;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.me-name-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 3px;
+}
+
+.signout {
+  background: #242033;
+  color: #d5c9ff;
+  border-radius: 9px;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+
+.settings-button {
+  padding: 8px 10px;
+  font-size: 17px;
+}
 
     /* Server sidebar */
 
@@ -777,22 +802,23 @@
       </div>
 
       <div class="side-footer">
-        <div class="avatar" id="myAvatar">?</div>
-        <div class="me-text">
-          <div class="me-name-row">
-            <div class="me-name" id="myName">Account</div>
-            <img id="myVerifiedIcon" class="verified-badge hidden"
-              src="https://amcool-69.github.io/HDS/verified.png"
-              alt="Verified" title="Verified account">
-          </div>
-          <div class="person-sub">Signed in</div>
-        </div>
+  <div class="avatar" id="myAvatar">?</div>
+  <div class="me-text">
+    <div class="me-name-row">
+      <div class="me-name" id="myName">Account</div>
+      <img id="myVerifiedIcon" class="verified-badge hidden"
+        src="https://amcool-69.github.io/HDS/verified.png"
+        alt="Verified" title="Verified account">
+    </div>
+    <div class="person-sub">Signed in</div>
+  </div>
 
-        <button id="openSettings" class="signout settings-button"
-          type="button" title="Settings" aria-label="Settings">⚙</button>
+  <button id="openSettings" class="signout settings-button"
+    type="button" title="Settings" aria-label="Settings">⚙</button>
 
-        <button id="signOut" class="signout" type="button">Log out</button>
-      </div>
+  <button id="signOut" class="signout"
+    type="button" title="Log out">↪</button>
+</div>
 
       <div id="settingsPanel" class="settings-panel hidden">
         <div class="settings-heading">
