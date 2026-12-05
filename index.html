@@ -1110,6 +1110,15 @@
       SUPABASE_PUBLISHABLE_KEY
     );
 
+    // TEMPORARY HDS AUTH DEBUG
+const {data:debugAuth,error:debugError} = await db.auth.getUser();
+
+console.log("HDS AUTH DEBUG:", {
+  authenticatedUser: debugAuth.user?.id ?? null,
+  currentUser: currentUser?.id ?? null,
+  authError: debugError
+});
+
     const {data,error} = await db.auth.getSession();
 
     if (error) {
