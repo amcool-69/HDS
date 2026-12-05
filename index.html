@@ -1770,9 +1770,9 @@ console.log("HDS AUTH DEBUG:", {
 
     const currentIds = new Set(messages.map(m => String(m.id)));
 
-    box.querySelectorAll("[data-server-message-id]").forEach(row => {
-      if (!currentIds.has(row.dataset.serverMessageId)) row.remove();
-    });
+    $("messages").querySelectorAll(
+  "[data-message-id], [data-server-message-id]"
+).forEach(message => message.remove());
 
     for (const message of messages) {
       const id = String(message.id);
