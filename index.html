@@ -1258,7 +1258,16 @@ let incomingCallChannel = null;
   let pendingOffer = null;
   let pendingIceCandidates = [];
   let callSignalReady = false;
-  const callIceServers = [{urls:"stun:stun.l.google.com:19302"}];
+  const callIceServers = [
+  {
+    urls: "stun:stun.l.google.com:19302"
+  },
+  {
+    urls: "turn:global.relay.metered.ca:80",
+    username: "9c98c747ed0d00e35fe2f414",
+    credential: "iuJb2byWaA4AV0JL"
+  }
+];
   const callRingingAudio = new Audio("./call.mp3");
   callRingingAudio.preload = "auto";
   callRingingAudio.loop = true;
