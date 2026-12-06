@@ -1250,7 +1250,8 @@
   let dmNotificationsReady = false;
 
   // Voice calls use WebRTC media and Supabase Realtime only for call signaling.
-  let callSignalChannel = null;
+let callSignalChannel = null;
+let incomingCallChannel = null;
   let callPeer = null;
   let callLocalStream = null;
   let activeCall = null;
@@ -1285,8 +1286,8 @@
   }
 
   function callTopicFor(userId) {
-    return "hds-call-" + [String(currentUser.id),String(userId)].sort().join(":");
-  }
+  return "hds-call-" + String(userId);
+}
 
   function setCallStatus(message) {
     $("callStatus").textContent = message;
@@ -1316,24 +1317,35 @@
     $("muteCallButton").textContent = "Mute";
   }
 
-  async function sendCallSignal(type,payload={}) {
-    if (!callSignalChannel || !selectedUser) {
-      throw new Error("Call signaling isn't connected. Reopen the conversation and try again.");
-    }
-    const result = await callSignalChannel.send({
-      type:"broadcast",
-      event:"hds-call",
-      payload:{type,from:currentUser.id,to:selectedUser.id,...payload}
-    });
-    if (result !== "ok") throw new Error("Couldn't send call signal (" + result + ").");
+async function sendCallSignal(type,payload={}) {
+  const targetId = activeCall?.peerId || selectedUser?.id;
+
+  if (!callSignalChannel || !targetId) {
+    throw new Error("Call signaling isn't connected.");
   }
+
+  const result = await callSignalChannel.send({
+    type:"broadcast",
+    event:"hds-call",
+    payload:{
+      type,
+      from:currentUser.id,
+      to:targetId,
+      ...payload
+    }
+  });
+
+  if (result !== "ok") {
+    throw new Error("Couldn't send call signal (" + result + ").");
+  }
+}
 
   async function ensureCallPeer() {
     if (callPeer) return callPeer;
     callPeer = new RTCPeerConnection({iceServers:callIceServers});
     callPeer.onicecandidate = event => {
-      if (event.candidate && selectedUser) {
-        sendCallSignal("ice",{candidate:event.candidate.toJSON()})
+if (event.candidate && activeCall?.peerId) {
+  sendCallSignal("ice",{candidate:event.candidate.toJSON()})
           .catch(error => console.warn("HDS call ICE signal failed:",error));
       }
     };
@@ -1389,9 +1401,13 @@
   }
 
   async function acceptVoiceCall() {
-    if (!pendingOffer || !selectedUser) return;
+    if (!pendingOffer || !activeCall?.peerId) return;
     try {
-      activeCall = {role:"callee",peerId:selectedUser.id};
+      activeCall = {
+  ...activeCall,
+  role: "callee",
+  pending: false
+};
       stopCallRinging();
       playCallPickup();
       $("acceptCallButton").disabled = true;
@@ -1423,21 +1439,36 @@
   async function handleCallSignal(message) {
     const payload = message?.payload;
     if (!payload || payload.from === currentUser?.id || payload.to !== currentUser?.id) return;
-    if (!selectedUser || payload.from !== selectedUser.id) return;
+    const expectedPeerId = activeCall?.peerId;
+if (expectedPeerId && payload.from !== expectedPeerId) return;
 
     try {
       if (payload.type === "offer") {
-        if (activeCall) {
-          await sendCallSignal("busy");
-          return;
-        }
-        pendingOffer = payload.description;
-        activeCall = {role:"callee",peerId:selectedUser.id,pending:true};
-        showCallOverlay(selectedUser,"Incoming voice call");
-        startCallRinging();
-        $("acceptCallButton").classList.remove("hidden");
-        $("rejectCallButton").classList.remove("hidden");
-        $("endCallButton").classList.add("hidden");
+  if (activeCall) {
+    return;
+  }
+
+  const caller = {
+    id: payload.from,
+    username: payload.username || "Unknown caller"
+  };
+
+  activeCall = {
+    role: "callee",
+    peerId: payload.from,
+    pending: true
+  };
+
+  await connectCallSignaling(caller);
+
+  pendingOffer = payload.description;
+
+  showCallOverlay(caller, "Incoming voice call");
+  startCallRinging();
+
+  $("acceptCallButton").classList.remove("hidden");
+  $("rejectCallButton").classList.remove("hidden");
+  $("endCallButton").classList.add("hidden");
       } else if (payload.type === "answer" && activeCall?.role === "caller" && callPeer) {
         playCallPickup();
         await callPeer.setRemoteDescription(new RTCSessionDescription(payload.description));
@@ -1463,7 +1494,7 @@
 
   async function endVoiceCall(notify=true,signalType="hangup") {
     stopCallRinging();
-    if (notify && activeCall && callSignalChannel && selectedUser) {
+    if (notify && activeCall && callSignalChannel) {
       try { await sendCallSignal(signalType); } catch (error) {
         console.warn("Could not notify the other caller:",error);
       }
@@ -1486,6 +1517,41 @@
     hideCallOverlay();
     $("startCallButton").disabled = !selectedUser || !callSignalReady;
   }
+
+  async function connectIncomingCallSignaling() {
+  if (!currentUser || !db) return;
+
+  if (incomingCallChannel) {
+    await db.removeChannel(incomingCallChannel);
+    incomingCallChannel = null;
+  }
+
+  incomingCallChannel = db.channel(
+    "hds-call-" + currentUser.id,
+    {
+      config: {
+        private: true,
+        broadcast: { ack: true, self: false }
+      }
+    }
+  );
+
+  incomingCallChannel.on(
+    "broadcast",
+    { event: "hds-call" },
+    handleCallSignal
+  );
+
+  incomingCallChannel.subscribe(status => {
+    if (status === "SUBSCRIBED") {
+      console.log("HDS incoming-call channel connected.");
+    } else if (
+      ["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)
+    ) {
+      console.warn("HDS incoming-call channel status:", status);
+    }
+  });
+}
 
   async function connectCallSignaling(person) {
     if (callSignalChannel && db) {
@@ -1961,8 +2027,9 @@ console.log("HDS AUTH DEBUG:", {
     selectedUser = person;
     selectedServer = null;
     selectedChannel = null;
-    await endVoiceCall(false);
-    await connectCallSignaling(person);
+    if (!activeCall) {
+  await connectCallSignaling(person);
+}
 
     app.classList.remove("server-mode","discovery-mode");
 $("discoveryPage").classList.add("hidden");
@@ -2263,12 +2330,6 @@ $("toggleServerPublicButton").addEventListener("click", async () => {
   async function selectServer(server) {
     if (!server) return;
 
-    await endVoiceCall(false);
-    if (callSignalChannel && db) {
-      await db.removeChannel(callSignalChannel);
-      callSignalChannel = null;
-    }
-    callSignalReady = false;
     $("startCallButton").disabled = true;
     selectedServer = server;
     selectedUser = null;
