@@ -1320,23 +1320,41 @@ let incomingCallChannel = null;
 async function sendCallSignal(type,payload={}) {
   const targetId = activeCall?.peerId || selectedUser?.id;
 
-  if (!callSignalChannel || !targetId) {
+  if (!targetId || !currentUser || !db) {
     throw new Error("Call signaling isn't connected.");
   }
 
-  const result = await callSignalChannel.send({
-    type:"broadcast",
-    event:"hds-call",
-    payload:{
-      type,
-      from:currentUser.id,
-      to:targetId,
-      ...payload
-    }
-  });
+  const { data, error } = await db.auth.getSession();
 
-  if (result !== "ok") {
-    throw new Error("Couldn't send call signal (" + result + ").");
+  if (error || !data.session?.access_token) {
+    throw new Error("Your Supabase session is missing.");
+  }
+
+  const topic = callTopicFor(targetId);
+
+  const response = await fetch(
+    `${SUPABASE_URL.replace(/\/$/, "")}/realtime/v1/api/broadcast/${encodeURIComponent(topic)}/events/hds-call?private=true`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": SUPABASE_PUBLISHABLE_KEY,
+        "Authorization": `Bearer ${data.session.access_token}`
+      },
+      body: JSON.stringify({
+        type,
+        from: currentUser.id,
+        to: targetId,
+        ...payload
+      })
+    }
+  );
+
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error(
+      "Couldn't send call signal (" + response.status + "): " + detail
+    );
   }
 }
 
@@ -1494,8 +1512,8 @@ if (expectedPeerId && payload.from !== expectedPeerId) return;
 
   async function endVoiceCall(notify=true,signalType="hangup") {
     stopCallRinging();
-    if (notify && activeCall && callSignalChannel) {
-      try { await sendCallSignal(signalType); } catch (error) {
+  if (notify && activeCall) {
+  try { await sendCallSignal(signalType); } catch (error) {
         console.warn("Could not notify the other caller:",error);
       }
     }
@@ -1543,40 +1561,39 @@ if (expectedPeerId && payload.from !== expectedPeerId) return;
   );
 
   incomingCallChannel.subscribe(status => {
-    if (status === "SUBSCRIBED") {
-      console.log("HDS incoming-call channel connected.");
-    } else if (
-      ["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)
-    ) {
-      console.warn("HDS incoming-call channel status:", status);
+  if (status === "SUBSCRIBED") {
+    callSignalReady = true;
+    $("startCallButton").disabled =
+      !selectedUser || Boolean(activeCall);
+
+    console.log("HDS incoming-call channel connected.");
+  } else if (
+    ["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)
+  ) {
+    callSignalReady = false;
+    $("startCallButton").disabled = true;
+
+    console.warn("HDS incoming-call channel status:", status);
+  }
+});
+
+  async function connectCallSignaling(person) {
+  $("startCallButton").disabled =
+    !person || !callSignalReady || Boolean(activeCall);
+}
+
+  callSignalReady = false;
+  $("startCallButton").disabled = true;
+
+  if (!person || !currentUser || !db) return;
+
+  callSignalChannel = db.channel(callTopicFor(person.id), {
+    config: {
+      private: true,
+      broadcast: { ack: true, self: false }
     }
   });
 }
-
-  async function connectCallSignaling(person) {
-    if (callSignalChannel && db) {
-      await db.removeChannel(callSignalChannel);
-      callSignalChannel = null;
-    }
-    callSignalReady = false;
-    $("startCallButton").disabled = true;
-    if (!person || !currentUser || !db) return;
-
-    callSignalChannel = db.channel(callTopicFor(person.id),{
-      config:{private:true,broadcast:{ack:true,self:false}}
-    });
-    callSignalChannel.on("broadcast",{event:"hds-call"},handleCallSignal);
-    callSignalChannel.subscribe(status => {
-      if (status === "SUBSCRIBED") {
-        callSignalReady = true;
-        $("startCallButton").disabled = Boolean(activeCall);
-      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
-        callSignalReady = false;
-        $("startCallButton").disabled = true;
-        console.warn("HDS call signaling status:",status);
-      }
-    });
-  }
 
   document.addEventListener("click", () => {
     dmRing.muted = true;
@@ -3413,6 +3430,9 @@ $("toggleServerPublicButton").textContent =
       if (profileError) throw profileError;
 
       myProfile = profile;
+      
+      await connectIncomingCallSignaling();
+      
       setAvatar($("myAvatar"),profile.avatar,profile.username);
 
       status.textContent = "Profile picture updated!";
