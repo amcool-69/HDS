@@ -1539,6 +1539,9 @@ if (expectedPeerId && payload.from !== expectedPeerId) return;
   async function connectIncomingCallSignaling() {
   if (!currentUser || !db) return;
 
+  callSignalReady = false;
+  $("startCallButton").disabled = true;
+
   if (incomingCallChannel) {
     await db.removeChannel(incomingCallChannel);
     incomingCallChannel = null;
@@ -1561,27 +1564,22 @@ if (expectedPeerId && payload.from !== expectedPeerId) return;
   );
 
   incomingCallChannel.subscribe(status => {
-  if (status === "SUBSCRIBED") {
-    callSignalReady = true;
-    $("startCallButton").disabled =
-      !selectedUser || Boolean(activeCall);
+    if (status === "SUBSCRIBED") {
+      callSignalReady = true;
+      $("startCallButton").disabled =
+        !selectedUser || Boolean(activeCall);
 
-    console.log("HDS incoming-call channel connected.");
-  } else if (
-    ["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)
-  ) {
-    callSignalReady = false;
-    $("startCallButton").disabled = true;
+      console.log("HDS incoming-call channel connected.");
+    } else if (
+      ["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)
+    ) {
+      callSignalReady = false;
+      $("startCallButton").disabled = true;
 
-    console.warn("HDS incoming-call channel status:", status);
-  }
-});
-
-  async function connectCallSignaling(person) {
-  $("startCallButton").disabled =
-    !person || !callSignalReady || Boolean(activeCall);
+      console.warn("HDS incoming-call channel status:", status);
+    }
+  });
 }
-
   callSignalReady = false;
   $("startCallButton").disabled = true;
 
