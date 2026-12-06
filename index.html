@@ -1477,8 +1477,6 @@ if (expectedPeerId && payload.from !== expectedPeerId) return;
     pending: true
   };
 
-  await connectCallSignaling(caller);
-
   pendingOffer = payload.description;
 
   showCallOverlay(caller, "Incoming voice call");
@@ -1564,34 +1562,21 @@ if (expectedPeerId && payload.from !== expectedPeerId) return;
   );
 
   incomingCallChannel.subscribe(status => {
-    if (status === "SUBSCRIBED") {
-      callSignalReady = true;
-      $("startCallButton").disabled =
-        !selectedUser || Boolean(activeCall);
+  if (status === "SUBSCRIBED") {
+    callSignalReady = true;
+    $("startCallButton").disabled =
+      !selectedUser || Boolean(activeCall);
 
-      console.log("HDS incoming-call channel connected.");
-    } else if (
-      ["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)
-    ) {
-      callSignalReady = false;
-      $("startCallButton").disabled = true;
+    console.log("HDS incoming-call channel connected.");
+  } else if (
+    ["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)
+  ) {
+    callSignalReady = false;
+    $("startCallButton").disabled = true;
 
-      console.warn("HDS incoming-call channel status:", status);
-    }
-  });
-}
-  callSignalReady = false;
-  $("startCallButton").disabled = true;
-
-  if (!person || !currentUser || !db) return;
-
-  callSignalChannel = db.channel(callTopicFor(person.id), {
-    config: {
-      private: true,
-      broadcast: { ack: true, self: false }
-    }
-  });
-}
+    console.warn("HDS incoming-call channel status:", status);
+  }
+});
 
   document.addEventListener("click", () => {
     dmRing.muted = true;
@@ -1828,6 +1813,7 @@ console.log("HDS AUTH DEBUG:", {
   }
 
   myProfile = profile;
+  await connectIncomingCallSignaling();
 
     $("myName").textContent = profile.username;
     setAvatar($("myAvatar"),profile.avatar,profile.username);
@@ -3427,9 +3413,7 @@ $("toggleServerPublicButton").textContent =
       if (profileError) throw profileError;
 
       myProfile = profile;
-      
-      await connectIncomingCallSignaling();
-      
+            
       setAvatar($("myAvatar"),profile.avatar,profile.username);
 
       status.textContent = "Profile picture updated!";
