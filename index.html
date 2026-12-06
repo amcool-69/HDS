@@ -1258,6 +1258,31 @@
   let pendingIceCandidates = [];
   let callSignalReady = false;
   const callIceServers = [{urls:"stun:stun.l.google.com:19302"}];
+  const callRingingAudio = new Audio("./call.mp3");
+  callRingingAudio.preload = "auto";
+  callRingingAudio.loop = true;
+  const callPickupAudio = new Audio("./pickup.mp3");
+  callPickupAudio.preload = "auto";
+
+  function startCallRinging() {
+    callRingingAudio.currentTime = 0;
+    callRingingAudio.play().catch(error =>
+      console.warn("HDS call ringtone playback was blocked:",error)
+    );
+  }
+
+  function stopCallRinging() {
+    callRingingAudio.pause();
+    callRingingAudio.currentTime = 0;
+  }
+
+  function playCallPickup() {
+    stopCallRinging();
+    callPickupAudio.currentTime = 0;
+    callPickupAudio.play().catch(error =>
+      console.warn("HDS call pickup sound playback was blocked:",error)
+    );
+  }
 
   function callTopicFor(userId) {
     return "hds-call-" + [String(currentUser.id),String(userId)].sort().join(":");
@@ -1348,6 +1373,7 @@
       activeCall = {role:"caller",peerId:selectedUser.id};
       $("startCallButton").disabled = true;
       showCallOverlay(selectedUser,"Starting call…");
+      startCallRinging();
       $("endCallButton").classList.remove("hidden");
       $("muteCallButton").classList.remove("hidden");
       const peer = await ensureCallPeer();
@@ -1366,6 +1392,8 @@
     if (!pendingOffer || !selectedUser) return;
     try {
       activeCall = {role:"callee",peerId:selectedUser.id};
+      stopCallRinging();
+      playCallPickup();
       $("acceptCallButton").disabled = true;
       setCallStatus("Connecting…");
       const peer = await ensureCallPeer();
@@ -1406,10 +1434,12 @@
         pendingOffer = payload.description;
         activeCall = {role:"callee",peerId:selectedUser.id,pending:true};
         showCallOverlay(selectedUser,"Incoming voice call");
+        startCallRinging();
         $("acceptCallButton").classList.remove("hidden");
         $("rejectCallButton").classList.remove("hidden");
         $("endCallButton").classList.add("hidden");
       } else if (payload.type === "answer" && activeCall?.role === "caller" && callPeer) {
+        playCallPickup();
         await callPeer.setRemoteDescription(new RTCSessionDescription(payload.description));
         setCallStatus("Connecting audio…");
       } else if (payload.type === "ice" && payload.candidate) {
@@ -1432,6 +1462,7 @@
   }
 
   async function endVoiceCall(notify=true,signalType="hangup") {
+    stopCallRinging();
     if (notify && activeCall && callSignalChannel && selectedUser) {
       try { await sendCallSignal(signalType); } catch (error) {
         console.warn("Could not notify the other caller:",error);
