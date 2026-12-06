@@ -642,6 +642,48 @@
       border-radius: 8px;
     }
 
+
+    /* HDS voice calling */
+    .call-actions { margin-left:auto; display:flex; gap:8px; }
+    .call-button {
+      width:40px; height:40px; border-radius:12px;
+      background:#242033; color:#e5dcff; font-size:18px;
+    }
+    .call-button:hover { background:#7046c8; color:white; }
+    .call-overlay {
+      position:fixed; inset:0; z-index:3000; display:grid;
+      place-items:center; padding:18px; background:#05050bdc;
+      backdrop-filter:blur(8px);
+    }
+    .call-card {
+      width:min(100%,380px); padding:28px; text-align:center;
+      border:1px solid #39364d; border-radius:22px;
+      background:linear-gradient(160deg,#1b1730,#11111b);
+      box-shadow:0 25px 90px #000b;
+    }
+    .call-avatar {
+      width:82px;height:82px;border-radius:26px;margin:0 auto 16px;
+      display:grid;place-items:center;background:#29233d;
+      color:#e5dcff;font-size:30px;font-weight:850;overflow:hidden;
+    }
+    .call-avatar img {width:100%;height:100%;object-fit:cover;}
+    .call-card h2 {margin:0 0 5px;font-size:23px;}
+    .call-status {color:var(--muted);font-size:13px;min-height:20px;}
+    .call-controls {display:flex;justify-content:center;gap:12px;margin-top:23px;}
+    .call-control {
+      min-width:54px;height:48px;padding:0 16px;border-radius:14px;
+      color:white;background:#343044;font-weight:750;
+    }
+    .call-control.accept {background:#168653;}
+    .call-control.end {background:#c43e59;}
+    .call-control:disabled {opacity:.45;}
+    .call-note {margin-top:15px;color:#8888a2;font-size:11px;}
+    @media(max-width:680px) {
+      .call-actions {gap:5px;}
+      .call-button {width:36px;height:36px;}
+      .chat-head {gap:8px;}
+    }
+
     /* Settings */
 
     .settings-panel {
@@ -1070,6 +1112,10 @@
           <div id="chatName" class="chat-title">Choose someone</div>
           <div id="chatSub" class="chat-status">Your DMs will appear here</div>
         </div>
+        <div class="call-actions" id="callActions">
+          <button id="startCallButton" class="call-button" type="button"
+            title="Start voice call" aria-label="Start voice call" disabled>☎</button>
+        </div>
       </header>
 
       <div id="discoveryPage" class="discovery-page hidden">
@@ -1109,6 +1155,24 @@
       </form>
     </section>
   </main>
+
+
+  <!-- Voice call overlay -->
+  <section id="callOverlay" class="call-overlay hidden" role="dialog"
+    aria-modal="true" aria-labelledby="callTitle">
+    <div class="call-card">
+      <div id="callAvatar" class="call-avatar">H</div>
+      <h2 id="callTitle">HDS Call</h2>
+      <div id="callStatus" class="call-status" aria-live="polite">Connecting…</div>
+      <div class="call-controls">
+        <button id="acceptCallButton" class="call-control accept hidden" type="button">Accept</button>
+        <button id="muteCallButton" class="call-control hidden" type="button">Mute</button>
+        <button id="endCallButton" class="call-control end" type="button">End call</button>
+        <button id="rejectCallButton" class="call-control end hidden" type="button">Decline</button>
+      </div>
+      <div class="call-note">Voice calls use your browser microphone. Allow microphone access when prompted.</div>
+    </div>
+  </section>
 
   <!-- Create server dialog -->
   <div id="createServerModal" class="modal-backdrop hidden">
@@ -1184,6 +1248,238 @@
 
   let knownDmIds = new Set();
   let dmNotificationsReady = false;
+
+  // Voice calls use WebRTC media and Supabase Realtime only for call signaling.
+  let callSignalChannel = null;
+  let callPeer = null;
+  let callLocalStream = null;
+  let activeCall = null;
+  let pendingOffer = null;
+  let pendingIceCandidates = [];
+  let callSignalReady = false;
+  const callIceServers = [{urls:"stun:stun.l.google.com:19302"}];
+
+  function callTopicFor(userId) {
+    return "hds-call-" + [String(currentUser.id),String(userId)].sort().join(":");
+  }
+
+  function setCallStatus(message) {
+    $("callStatus").textContent = message;
+  }
+
+  function showCallOverlay(person,status) {
+    $("callTitle").textContent = person?.username || "HDS Call";
+    $("callAvatar").replaceChildren();
+    if (person?.avatar) {
+      const img = document.createElement("img");
+      img.src = person.avatar;
+      img.alt = "";
+      $("callAvatar").appendChild(img);
+    } else {
+      $("callAvatar").textContent = initials(person?.username || "HDS");
+    }
+    setCallStatus(status);
+    $("callOverlay").classList.remove("hidden");
+  }
+
+  function hideCallOverlay() {
+    $("callOverlay").classList.add("hidden");
+    $("acceptCallButton").classList.add("hidden");
+    $("rejectCallButton").classList.add("hidden");
+    $("muteCallButton").classList.add("hidden");
+    $("endCallButton").classList.remove("hidden");
+    $("muteCallButton").textContent = "Mute";
+  }
+
+  async function sendCallSignal(type,payload={}) {
+    if (!callSignalChannel || !selectedUser) {
+      throw new Error("Call signaling isn't connected. Reopen the conversation and try again.");
+    }
+    const result = await callSignalChannel.send({
+      type:"broadcast",
+      event:"hds-call",
+      payload:{type,from:currentUser.id,to:selectedUser.id,...payload}
+    });
+    if (result !== "ok") throw new Error("Couldn't send call signal (" + result + ").");
+  }
+
+  async function ensureCallPeer() {
+    if (callPeer) return callPeer;
+    callPeer = new RTCPeerConnection({iceServers:callIceServers});
+    callPeer.onicecandidate = event => {
+      if (event.candidate && selectedUser) {
+        sendCallSignal("ice",{candidate:event.candidate.toJSON()})
+          .catch(error => console.warn("HDS call ICE signal failed:",error));
+      }
+    };
+    callPeer.ontrack = event => {
+      let audio = $("remoteCallAudio");
+      if (!audio) {
+        audio = document.createElement("audio");
+        audio.id = "remoteCallAudio";
+        audio.autoplay = true;
+        audio.playsInline = true;
+        audio.hidden = true;
+        document.body.appendChild(audio);
+      }
+      audio.srcObject = event.streams[0];
+      audio.play().catch(error => console.warn("Remote audio playback needs user interaction:",error));
+    };
+    callPeer.onconnectionstatechange = () => {
+      if (!callPeer) return;
+      if (callPeer.connectionState === "connected") {
+        setCallStatus("Connected");
+      } else if (["failed","disconnected"].includes(callPeer.connectionState)) {
+        setCallStatus("Connection interrupted. You can try calling again.");
+      }
+    };
+    callLocalStream = await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+    for (const track of callLocalStream.getTracks()) callPeer.addTrack(track,callLocalStream);
+    return callPeer;
+  }
+
+  async function startVoiceCall() {
+    if (!selectedUser || !callSignalReady || activeCall) return;
+    if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) {
+      alert("Voice calling isn't supported by this browser.");
+      return;
+    }
+    try {
+      activeCall = {role:"caller",peerId:selectedUser.id};
+      $("startCallButton").disabled = true;
+      showCallOverlay(selectedUser,"Starting call…");
+      $("endCallButton").classList.remove("hidden");
+      $("muteCallButton").classList.remove("hidden");
+      const peer = await ensureCallPeer();
+      const offer = await peer.createOffer();
+      await peer.setLocalDescription(offer);
+      await sendCallSignal("offer",{description:peer.localDescription});
+      setCallStatus("Calling… waiting for an answer");
+    } catch (error) {
+      console.error("HDS call start failed:",error);
+      alert("Couldn't start the call: " + (error.message || error));
+      await endVoiceCall(false);
+    }
+  }
+
+  async function acceptVoiceCall() {
+    if (!pendingOffer || !selectedUser) return;
+    try {
+      activeCall = {role:"callee",peerId:selectedUser.id};
+      $("acceptCallButton").disabled = true;
+      setCallStatus("Connecting…");
+      const peer = await ensureCallPeer();
+      await peer.setRemoteDescription(new RTCSessionDescription(pendingOffer));
+      for (const candidate of pendingIceCandidates) {
+        await peer.addIceCandidate(new RTCIceCandidate(candidate));
+      }
+      pendingIceCandidates = [];
+      const answer = await peer.createAnswer();
+      await peer.setLocalDescription(answer);
+      await sendCallSignal("answer",{description:peer.localDescription});
+      pendingOffer = null;
+      $("acceptCallButton").classList.add("hidden");
+      $("rejectCallButton").classList.add("hidden");
+      $("muteCallButton").classList.remove("hidden");
+      $("endCallButton").classList.remove("hidden");
+      setCallStatus("Connecting audio…");
+    } catch (error) {
+      console.error("HDS call accept failed:",error);
+      alert("Couldn't accept the call: " + (error.message || error));
+      await endVoiceCall(true);
+    } finally {
+      $("acceptCallButton").disabled = false;
+    }
+  }
+
+  async function handleCallSignal(message) {
+    const payload = message?.payload;
+    if (!payload || payload.from === currentUser?.id || payload.to !== currentUser?.id) return;
+    if (!selectedUser || payload.from !== selectedUser.id) return;
+
+    try {
+      if (payload.type === "offer") {
+        if (activeCall) {
+          await sendCallSignal("busy");
+          return;
+        }
+        pendingOffer = payload.description;
+        activeCall = {role:"callee",peerId:selectedUser.id,pending:true};
+        showCallOverlay(selectedUser,"Incoming voice call");
+        $("acceptCallButton").classList.remove("hidden");
+        $("rejectCallButton").classList.remove("hidden");
+        $("endCallButton").classList.add("hidden");
+      } else if (payload.type === "answer" && activeCall?.role === "caller" && callPeer) {
+        await callPeer.setRemoteDescription(new RTCSessionDescription(payload.description));
+        setCallStatus("Connecting audio…");
+      } else if (payload.type === "ice" && payload.candidate) {
+        if (callPeer?.remoteDescription) {
+          await callPeer.addIceCandidate(new RTCIceCandidate(payload.candidate));
+        } else {
+          pendingIceCandidates.push(payload.candidate);
+        }
+      } else if (payload.type === "hangup" || payload.type === "reject") {
+        await endVoiceCall(false);
+        setCallStatus(payload.type === "reject" ? "Call declined" : "Call ended");
+      } else if (payload.type === "busy") {
+        await endVoiceCall(false);
+        setCallStatus("They're currently in another call");
+      }
+    } catch (error) {
+      console.warn("HDS call signal handling failed:",error);
+      setCallStatus("Call connection error");
+    }
+  }
+
+  async function endVoiceCall(notify=true,signalType="hangup") {
+    if (notify && activeCall && callSignalChannel && selectedUser) {
+      try { await sendCallSignal(signalType); } catch (error) {
+        console.warn("Could not notify the other caller:",error);
+      }
+    }
+    if (callPeer) {
+      callPeer.onicecandidate = null;
+      callPeer.ontrack = null;
+      callPeer.close();
+      callPeer = null;
+    }
+    if (callLocalStream) {
+      callLocalStream.getTracks().forEach(track => track.stop());
+      callLocalStream = null;
+    }
+    const remoteAudio = $("remoteCallAudio");
+    if (remoteAudio) remoteAudio.srcObject = null;
+    activeCall = null;
+    pendingOffer = null;
+    pendingIceCandidates = [];
+    hideCallOverlay();
+    $("startCallButton").disabled = !selectedUser || !callSignalReady;
+  }
+
+  async function connectCallSignaling(person) {
+    if (callSignalChannel && db) {
+      await db.removeChannel(callSignalChannel);
+      callSignalChannel = null;
+    }
+    callSignalReady = false;
+    $("startCallButton").disabled = true;
+    if (!person || !currentUser || !db) return;
+
+    callSignalChannel = db.channel(callTopicFor(person.id),{
+      config:{private:true,broadcast:{ack:true,self:false}}
+    });
+    callSignalChannel.on("broadcast",{event:"hds-call"},handleCallSignal);
+    callSignalChannel.subscribe(status => {
+      if (status === "SUBSCRIBED") {
+        callSignalReady = true;
+        $("startCallButton").disabled = Boolean(activeCall);
+      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+        callSignalReady = false;
+        $("startCallButton").disabled = true;
+        console.warn("HDS call signaling status:",status);
+      }
+    });
+  }
 
   document.addEventListener("click", () => {
     dmRing.muted = true;
@@ -1634,6 +1930,8 @@ console.log("HDS AUTH DEBUG:", {
     selectedUser = person;
     selectedServer = null;
     selectedChannel = null;
+    await endVoiceCall(false);
+    await connectCallSignaling(person);
 
     app.classList.remove("server-mode","discovery-mode");
 $("discoveryPage").classList.add("hidden");
@@ -1934,6 +2232,13 @@ $("toggleServerPublicButton").addEventListener("click", async () => {
   async function selectServer(server) {
     if (!server) return;
 
+    await endVoiceCall(false);
+    if (callSignalChannel && db) {
+      await db.removeChannel(callSignalChannel);
+      callSignalChannel = null;
+    }
+    callSignalReady = false;
+    $("startCallButton").disabled = true;
     selectedServer = server;
     selectedUser = null;
     selectedChannel = null;
@@ -2912,9 +3217,31 @@ $("toggleServerPublicButton").textContent =
     }
   });
 
+  /* Voice calling controls */
+  $("startCallButton").addEventListener("click",startVoiceCall);
+  $("acceptCallButton").addEventListener("click",acceptVoiceCall);
+  $("rejectCallButton").addEventListener("click",async () => {
+    await endVoiceCall(true,"reject");
+  });
+  $("endCallButton").addEventListener("click",async () => {
+    await endVoiceCall(true);
+  });
+  $("muteCallButton").addEventListener("click",() => {
+    if (!callLocalStream) return;
+    const track = callLocalStream.getAudioTracks()[0];
+    if (!track) return;
+    track.enabled = !track.enabled;
+    $("muteCallButton").textContent = track.enabled ? "Mute" : "Unmute";
+  });
+
   /* Sign out and settings */
 
   $("signOut").addEventListener("click",async () => {
+    await endVoiceCall(false);
+    if (callSignalChannel && db) {
+      await db.removeChannel(callSignalChannel);
+      callSignalChannel = null;
+    }
     await db.auth.signOut();
 
     currentUser = null;
@@ -3137,6 +3464,11 @@ $("toggleServerPublicButton").textContent =
         : "Write a message…";
       input.focus();
     }
+  });
+
+  window.addEventListener("beforeunload",() => {
+    if (callLocalStream) callLocalStream.getTracks().forEach(track => track.stop());
+    if (callPeer) callPeer.close();
   });
 
   setAuthMode(false);
