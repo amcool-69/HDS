@@ -2044,9 +2044,8 @@ console.log("HDS AUTH DEBUG:", {
     selectedUser = person;
     selectedServer = null;
     selectedChannel = null;
-    if (!activeCall) {
-  await connectCallSignaling(person);
-}
+    $("startCallButton").disabled =
+  !callSignalReady || Boolean(activeCall);
 
     app.classList.remove("server-mode","discovery-mode");
 $("discoveryPage").classList.add("hidden");
