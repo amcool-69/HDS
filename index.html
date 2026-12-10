@@ -907,6 +907,58 @@
       .mobile-top { display: block; }
       .auth-card { padding: 25px; }
     }
+
+    /* HDS update announcement */
+    .update-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 4000;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background: #05050bdc;
+      backdrop-filter: blur(8px);
+    }
+    .update-card {
+      width: min(100%, 460px);
+      max-height: min( min(80vh, 620px), calc(100dvh - 36px) );
+      overflow-y: auto;
+      padding: 25px;
+      border: 1px solid #39364d;
+      border-radius: 20px;
+      background: linear-gradient(160deg,#1b1730,#11111b);
+      box-shadow: 0 25px 90px #000b;
+    }
+    .update-card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .update-eyebrow {
+      color: #bba5ff;
+      font-size: 11px;
+      font-weight: 850;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+    }
+    .update-card h2 { margin: 4px 0 3px; font-size: 23px; }
+    .update-date { color: var(--muted); font-size: 12px; }
+    .update-close {
+      flex: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: #29293b;
+      color: white;
+      font-size: 22px;
+      line-height: 1;
+    }
+    .update-close:hover { background: #7046c8; }
+    .update-card h3 { margin: 22px 0 8px; font-size: 14px; }
+    .update-card ul { margin: 0; padding-left: 20px; color: #d6d3e5; }
+    .update-card li { margin: 8px 0; }
+    .update-footer { margin-top: 20px; color: var(--muted); font-size: 11px; }
   </style>
 </head>
 
@@ -1217,12 +1269,52 @@
     </form>
   </div>
 
+
+  <section id="updateAnnouncement" class="update-overlay hidden"
+    role="dialog" aria-modal="true" aria-labelledby="updateAnnouncementTitle">
+    <div class="update-card">
+      <div class="update-card-head">
+        <div>
+          <div class="update-eyebrow">HDS · What's new</div>
+          <h2 id="updateAnnouncementTitle">HDS v1.1</h2>
+          <div class="update-date">December 10, 2026</div>
+        </div>
+        <button id="closeUpdateAnnouncement" class="update-close"
+          type="button" aria-label="Dismiss update announcement">×</button>
+      </div>
+      <h3>Voice calling improvements</h3>
+      <ul>
+        <li>Fixed caller-side ICE candidates not being processed after an answer arrives.</li>
+        <li>Improved remote audio stream handling across browsers and devices.</li>
+        <li>Added an <strong>Enable audio</strong> fallback when autoplay is blocked.</li>
+        <li>Improved microphone processing with echo cancellation, noise suppression, and automatic gain control.</li>
+        <li>Improved call connection and reconnecting status messages.</li>
+      </ul>
+      <div class="update-footer">This announcement will stay dismissed until the next HDS update.</div>
+    </div>
+  </section>
+
 <script>
 (() => {
   const SUPABASE_URL = "https://jxphxpgrwzsiaqrcakbz.supabase.co";
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_9rioOwsc_HZpa42rSLiuYA_sZGfYvrk";
 
   const $ = id => document.getElementById(id);
+
+  const HDS_CURRENT_UPDATE = "1.1";
+
+  function showUpdateAnnouncement() {
+    const dismissedVersion = localStorage.getItem("hds-dismissed-update-version");
+    if (dismissedVersion === HDS_CURRENT_UPDATE) return;
+    $("updateAnnouncement").classList.remove("hidden");
+  }
+
+  function dismissUpdateAnnouncement() {
+    localStorage.setItem("hds-dismissed-update-version",HDS_CURRENT_UPDATE);
+    $("updateAnnouncement").classList.add("hidden");
+  }
+
+  $("closeUpdateAnnouncement").addEventListener("click",dismissUpdateAnnouncement);
 
   const authScreen = $("authScreen");
   const app = $("app");
@@ -1859,6 +1951,7 @@ console.log("HDS AUTH DEBUG:", {
     );
 
     showApp();
+    showUpdateAnnouncement();
 
     try {
       await loadBubbleSettings();
