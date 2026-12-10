@@ -1166,6 +1166,7 @@
       <div id="callStatus" class="call-status" aria-live="polite">Connecting…</div>
       <div class="call-controls">
         <button id="acceptCallButton" class="call-control accept hidden" type="button">Accept</button>
+        <button id="enableCallAudioButton" class="call-control hidden" type="button">Enable audio</button>
         <button id="muteCallButton" class="call-control hidden" type="button">Mute</button>
         <button id="endCallButton" class="call-control end" type="button">End call</button>
         <button id="rejectCallButton" class="call-control end hidden" type="button">Decline</button>
@@ -1322,6 +1323,7 @@ let incomingCallChannel = null;
     $("acceptCallButton").classList.add("hidden");
     $("rejectCallButton").classList.add("hidden");
     $("muteCallButton").classList.add("hidden");
+    $("enableCallAudioButton").classList.add("hidden");
     $("endCallButton").classList.remove("hidden");
     $("muteCallButton").textContent = "Mute";
   }
@@ -1369,7 +1371,10 @@ async function sendCallSignal(type,payload={}) {
 
   async function ensureCallPeer() {
     if (callPeer) return callPeer;
-    callPeer = new RTCPeerConnection({iceServers:callIceServers});
+    callPeer = new RTCPeerConnection({
+      iceServers:callIceServers,
+      iceCandidatePoolSize:4
+    });
     callPeer.onicecandidate = event => {
 if (event.candidate && activeCall?.peerId) {
   sendCallSignal("ice",{candidate:event.candidate.toJSON()})
@@ -1386,18 +1391,33 @@ if (event.candidate && activeCall?.peerId) {
         audio.hidden = true;
         document.body.appendChild(audio);
       }
-      audio.srcObject = event.streams[0];
-      audio.play().catch(error => console.warn("Remote audio playback needs user interaction:",error));
+      const remoteStream = event.streams?.[0] || new MediaStream([event.track]);
+      audio.srcObject = remoteStream;
+      audio.play().then(() => {
+        $("enableCallAudioButton").classList.add("hidden");
+      }).catch(error => {
+        console.warn("Remote audio playback needs user interaction:",error);
+        $("enableCallAudioButton").classList.remove("hidden");
+      });
     };
     callPeer.onconnectionstatechange = () => {
       if (!callPeer) return;
       if (callPeer.connectionState === "connected") {
         setCallStatus("Connected");
-      } else if (["failed","disconnected"].includes(callPeer.connectionState)) {
-        setCallStatus("Connection interrupted. You can try calling again.");
+      } else if (callPeer.connectionState === "disconnected") {
+        setCallStatus("Reconnecting…");
+      } else if (callPeer.connectionState === "failed") {
+        setCallStatus("Connection failed. Check your network and try again.");
       }
     };
-    callLocalStream = await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+    callLocalStream = await navigator.mediaDevices.getUserMedia({
+      audio:{
+        echoCancellation:true,
+        noiseSuppression:true,
+        autoGainControl:true
+      },
+      video:false
+    });
     for (const track of callLocalStream.getTracks()) callPeer.addTrack(track,callLocalStream);
     return callPeer;
   }
@@ -1497,6 +1517,10 @@ if (expectedPeerId && payload.from !== expectedPeerId) return;
       } else if (payload.type === "answer" && activeCall?.role === "caller" && callPeer) {
         playCallPickup();
         await callPeer.setRemoteDescription(new RTCSessionDescription(payload.description));
+        for (const candidate of pendingIceCandidates) {
+          await callPeer.addIceCandidate(new RTCIceCandidate(candidate));
+        }
+        pendingIceCandidates = [];
         setCallStatus("Connecting audio…");
       } else if (payload.type === "ice" && payload.candidate) {
         if (callPeer?.remoteDescription) {
@@ -3328,6 +3352,21 @@ $("toggleServerPublicButton").textContent =
   });
   $("endCallButton").addEventListener("click",async () => {
     await endVoiceCall(true);
+  });
+  $("enableCallAudioButton").addEventListener("click",async () => {
+    const audio = $("remoteCallAudio");
+    if (!audio?.srcObject) {
+      setCallStatus("Waiting for the other person's audio…");
+      return;
+    }
+    try {
+      await audio.play();
+      $("enableCallAudioButton").classList.add("hidden");
+      setCallStatus("Audio enabled");
+    } catch (error) {
+      console.warn("Could not enable remote call audio:",error);
+      setCallStatus("Tap Enable audio again or check your browser's sound settings.");
+    }
   });
   $("muteCallButton").addEventListener("click",() => {
     if (!callLocalStream) return;
