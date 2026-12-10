@@ -959,6 +959,269 @@
     .update-card ul { margin: 0; padding-left: 20px; color: #d6d3e5; }
     .update-card li { margin: 8px 0; }
     .update-footer { margin-top: 20px; color: var(--muted); font-size: 11px; }
+
+    /* Visual refinement: quieter surfaces, less decorative styling */
+    :root {
+      --bg: #09090f;
+      --panel: #11111b;
+      --panel2: #171724;
+      --line: #29293b;
+      --text: #f4f4fb;
+      --muted: #9696b0;
+      --accent: #8b5cf6;
+      --accent2: #6d40dc;
+    }
+
+    body {
+      background: #09090f;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      letter-spacing: 0;
+    }
+
+    .app {
+      max-width: 1600px;
+      border-color: #20202d;
+      background: #0d0d15;
+    }
+
+    .logo {
+      border-radius: 10px;
+      background: #7046c8;
+      box-shadow: none;
+    }
+
+    .auth-card {
+      border-radius: 15px;
+      background: #11111b;
+      box-shadow: 0 14px 42px #0006;
+    }
+
+    .auth-card h1 {
+      letter-spacing: -.45px;
+    }
+
+    input {
+      border-radius: 8px;
+      background: #0c0c14;
+      border-color: #303047;
+    }
+
+    input:focus {
+      border-color: #8b5cf6;
+      box-shadow: 0 0 0 2px #8b5cf622;
+    }
+
+    .primary {
+      border-radius: 8px;
+      background: #7046c8;
+      transition: background .15s ease;
+    }
+
+    .primary:hover {
+      background: #8059d8;
+      filter: none;
+      transform: none;
+    }
+
+    .rail-button,
+    .server-rail-icon {
+      border-radius: 12px;
+      transition: background .15s ease;
+    }
+
+    .rail-button:hover,
+    .rail-button.active,
+    .server-rail-icon:hover,
+    .server-rail-icon.active {
+      border-radius: 12px;
+      background: #493276;
+    }
+
+    .rail-button.active::before,
+    .server-rail-icon.active::before {
+      background: #a78bfa;
+      width: 3px;
+    }
+
+    .sidebar,
+    .server-sidebar {
+      background: #101019;
+    }
+
+    .side-head {
+      padding-top: 19px;
+    }
+
+    .section-label,
+    .channel-heading {
+      letter-spacing: .8px;
+      font-weight: 700;
+    }
+
+    .person {
+      border-radius: 8px;
+      padding: 9px 10px;
+    }
+
+    .person:hover,
+    .person.active,
+    .channel-button:hover,
+    .channel-button.active {
+      background: #1d1a2a;
+    }
+
+    .person.active {
+      box-shadow: inset 2px 0 #8b5cf6;
+    }
+
+    .avatar,
+    .discovery-icon,
+    .call-avatar {
+      background: #29233d;
+      border-radius: 10px;
+    }
+
+    .unread-count {
+      box-shadow: none;
+      background: #7046c8;
+    }
+
+    .side-footer {
+      background: #0d0d15;
+    }
+
+    .signout,
+    .settings-button,
+    .server-side-actions button,
+    .call-button,
+    .mobile-top,
+    .settings-secondary,
+    .modal-cancel {
+      border-radius: 8px;
+      background: #222131;
+    }
+
+    .signout:hover,
+    .server-side-actions button:hover,
+    .call-button:hover,
+    .settings-secondary:hover,
+    .modal-cancel:hover {
+      background: #302844;
+    }
+
+    .chat-head {
+      height: 70px;
+    }
+
+    .empty-icon {
+      width: 62px;
+      height: 62px;
+      border-radius: 16px;
+      background: #171421;
+      border-color: #302942;
+    }
+
+    .empty h2 {
+      font-size: 21px;
+      letter-spacing: -.25px;
+    }
+
+    .messages {
+      gap: 10px;
+    }
+
+    .bubble {
+      border-radius: 10px;
+      padding: 9px 11px;
+    }
+
+    .msg-time {
+      margin-top: 4px;
+    }
+
+    .composer {
+      padding-top: 12px;
+    }
+
+    .composer input {
+      border-radius: 9px;
+    }
+
+    .send,
+    .discovery-card-footer button,
+    .settings-action {
+      border-radius: 8px;
+    }
+
+    .call-overlay,
+    .update-overlay {
+      backdrop-filter: blur(4px);
+    }
+
+    .call-card,
+    .modal-card,
+    .update-card {
+      border-radius: 15px;
+      background: #14131e;
+      box-shadow: 0 16px 50px #0009;
+    }
+
+    .call-control {
+      border-radius: 9px;
+    }
+
+    .settings-panel {
+      border-radius: 10px;
+      background: #151522;
+      box-shadow: 0 12px 38px #0008;
+    }
+
+    .modal-backdrop {
+      backdrop-filter: blur(3px);
+    }
+
+    .discovery-card {
+      border-radius: 11px;
+      background: #12121c;
+      padding: 15px;
+    }
+
+    .discovery-icon {
+      border-radius: 10px;
+    }
+
+    .discovery-card h3 {
+      letter-spacing: -.2px;
+    }
+
+    .update-card {
+      background: #14131e;
+    }
+
+    button {
+      transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+    }
+
+    button:focus-visible {
+      outline: 2px solid #a78bfa;
+      outline-offset: 2px;
+    }
+
+    ::selection {
+      color: white;
+      background: #7046c8;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+    }
   </style>
 </head>
 
